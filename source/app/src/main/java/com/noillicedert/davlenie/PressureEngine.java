@@ -1,0 +1,323 @@
+package com.noillicedert.davlenie;
+
+import android.content.Context;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Единый процессор показаний для экрана и фоновой службы.
+ *
+ * Он принимает данные только из Sensor.TYPE_PRESSURE (вызывающие классы читают
+ * именно этот датчик), сохраняет историю, считает тенденцию и меняет состояние
+ * тревоги. При изменении высоты старые точки отделяются от новой погодной
+ * тенденции: короткий скачок давления в лифте не должен звучать как шторм.
+ */
+public final class PressureEngine {
+    public static final long RECORD_INTERVAL_MS = 28_000L;
+    // В фоне показания приходят раз в 15 минут. Разрывом считаем пропуск
+    // нескольких плановых проверок подряд, а не обычный пятнадцатиминутный шаг.
+    public static final long GAP_RESET_MS = 60L * 60L * 1000L;
+    public static final long KEEP_IN_MEMORY_MS = 6L * 60L * 60L * 1000L;
+    public static final long DB_RETENTION_MS = 7L * 24L * 60L * 60L * 1000L;
+    public static final long SOUND_COOLDOWN_MS = 20L * 60L * 1000L;
+    public static final double VERTICAL_JUMP_2MIN_HPA = 0.35;
+    public static final double VERTICAL_JUMP_3MIN_HPA = 0.5;
+
+    private static volatile PressureEngine instance;
+
+    private final Context app;
+    private final PressureDb db;
+    private final List<Sample> samples = new ArrayList<>();
+    private long segmentStartMs;
+    private long lastRecordedMs;
+    private long lastPruneMs;
+    private AlertState alertState = AlertState.NONE;
+    private boolean monitoringActive = false;
+
+    private PressureEngine(Context c) {
+        app = c.getApplicationContext();
+        db = PressureDb.get(app);
+        loadState();
+    }
+
+    public static PressureEngine get(Context c) {
+        PressureEngine local = instance;
+        if (local == null) {
+            synchronized (PressureEngine.class) {
+                local = instance;
+                if (local == null) {
+                    local = new PressureEngine(c.getApplicationContext());
+                    instance = local;
+                }
+            }
+        }
+        return local;
+    }
+
+    private void loadState() {
+        long now = System.currentTimeMillis();
+        List<Sample> loaded = db.loadSince(now - KEEP_IN_MEMORY_MS);
+        for (Sample s : loaded) {
+            if (s.timestampMs <= now + 60_000L) {
+                samples.add(s);
+            }
+        }
+        lastPruneMs = Prefs.getLastPrune(app);
+        alertState = Prefs.getAlertState(app);
+        if (samples.isEmpty()) {
+            lastRecordedMs = 0L;
+            segmentStartMs = now;
+            Prefs.setSegmentStart(app, now);
+            resetAlertStateOnly();
+        } else {
+            lastRecordedMs = samples.get(samples.size() - 1).timestampMs;
+            boolean longGap = now - lastRecordedMs > GAP_RESET_MS;
+            long storedStart = Prefs.getSegmentStart(app);
+            if (longGap) {
+                segmentStartMs = now;
+                Prefs.setSegmentStart(app, now);
+                resetAlertStateOnly();
+            } else if (storedStart <= 0L || storedStart > lastRecordedMs) {
+                segmentStartMs = samples.get(0).timestampMs;
+                Prefs.setSegmentStart(app, segmentStartMs);
+            } else {
+                segmentStartMs = storedStart;
+            }
+        }
+        if (now - lastPruneMs > 60L * 60L * 1000L) {
+            db.deleteBefore(now - DB_RETENTION_MS);
+            lastPruneMs = now;
+            Prefs.setLastPrune(app, now);
+        }
+    }
+
+    /**
+     * Принимает показание встроенного барометра. Значение в гПа.
+     * Слишком частые вызовы (например, из активности и службы одновременно)
+     * отбрасываются; в историю попадает примерно одно показание в 30 секунд.
+     */
+    public void acceptReading(double hpa, long nowMs) {
+        if (!Double.isFinite(hpa) || hpa < 250.0 || hpa > 1200.0) {
+            return;
+        }
+        long now = nowMs > 0L ? nowMs : System.currentTimeMillis();
+        synchronized (this) {
+            if (lastRecordedMs > 0L) {
+                long elapsed = now - lastRecordedMs;
+                if (elapsed < 0L || elapsed < RECORD_INTERVAL_MS) {
+                    return;
+                }
+            }
+            boolean longGap = lastRecordedMs > 0L && now - lastRecordedMs > GAP_RESET_MS;
+            boolean newSegment = false;
+            if (lastRecordedMs == 0L || longGap) {
+                newSegment = true;
+                segmentStartMs = now;
+            } else {
+                // Погодное давление не меняется на 0,35 гПа за две минуты.
+                Double ref2min = valueNear(now - 120_000L, 65_000L);
+                if (ref2min != null && Math.abs(hpa - ref2min) >= VERTICAL_JUMP_2MIN_HPA) {
+                    newSegment = true;
+                } else if (now - lastRecordedMs > 180_000L) {
+                    Sample last = samples.get(samples.size() - 1);
+                    if (Math.abs(hpa - last.hpa)
+                            >= verticalJumpThresholdHpa(now - lastRecordedMs)) {
+                        newSegment = true;
+                    }
+                }
+                if (newSegment) {
+                    segmentStartMs = now;
+                }
+            }
+            if (longGap) {
+                resetAlertStateOnly();
+            }
+            Sample sample = new Sample(now, hpa);
+            samples.add(sample);
+            lastRecordedMs = now;
+            if (newSegment) {
+                Prefs.setSegmentStart(app, segmentStartMs);
+            }
+            db.insert(now, hpa);
+
+            int remove = 0;
+            while (remove < samples.size() - 1
+                    && samples.get(remove).timestampMs < now - KEEP_IN_MEMORY_MS) {
+                remove++;
+            }
+            if (remove > 0) {
+                samples.subList(0, remove).clear();
+            }
+            if (now - lastPruneMs > 60L * 60L * 1000L) {
+                db.deleteBefore(now - DB_RETENTION_MS);
+                lastPruneMs = now;
+                Prefs.setLastPrune(app, now);
+            }
+            if (monitoringActive) {
+                evaluateAndNotify(now);
+                PressureMonitorService.refreshMonitorNotification(app);
+            }
+        }
+    }
+
+    /**
+     * Порог для скачка высоты. При частых показаниях он прежний, а при
+     * пятнадцатиминутном фоновом шаге растёт пропорционально времени, иначе
+     * обычное быстрое изменение погоды ошибочно считалось бы лифтом.
+     */
+    static double verticalJumpThresholdHpa(long gapMs) {
+        double proportional = VERTICAL_JUMP_2MIN_HPA * Math.max(0L, gapMs) / 120_000.0;
+        return Math.max(VERTICAL_JUMP_3MIN_HPA, proportional);
+    }
+
+    public synchronized TrendSnapshot getSnapshot(long nowMs) {
+        return TrendCalculator.compute(samples, segmentStartMs, nowMs);
+    }
+
+    public synchronized AlertState getDisplayState(long nowMs, boolean useRawWhenInactive) {
+        if (monitoringActive || !useRawWhenInactive) {
+            return alertState;
+        }
+        return AlertEvaluator.rawForDisplay(getSnapshot(nowMs), Prefs.getSensitivity(app));
+    }
+
+    public synchronized boolean isMonitoringActive() {
+        return monitoringActive;
+    }
+
+    public synchronized void startMonitoringSession() {
+        if (monitoringActive) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (lastRecordedMs > 0L && now - lastRecordedMs > GAP_RESET_MS) {
+            segmentStartMs = now;
+            Prefs.setSegmentStart(app, now);
+            resetAlertStateOnly();
+        }
+        monitoringActive = true;
+        if (alertState != AlertState.NONE) {
+            String title = Prefs.getAlertTitle(app);
+            String body = Prefs.getAlertBody(app);
+            if (title.isEmpty() || body.isEmpty()) {
+                TrendSnapshot snapshot = TrendCalculator.compute(samples, segmentStartMs, now);
+                Sensitivity sensitivity = Prefs.getSensitivity(app);
+                title = AlertTexts.title(app, alertState);
+                body = AlertTexts.body(app, alertState, snapshot, sensitivity);
+                Prefs.setAlertMessage(app, title, body);
+            }
+            // После перезапуска процесса возвращаем текущую тревогу без повторного звука.
+            NotificationHelper.showAlert(app, alertState, title, body, false);
+        }
+        // Если именно сейчас включают наблюдение во время уже начавшегося
+        // изменения, не ждём следующий 30-секундный отсчёт: оцениваем
+        // недавнюю историю сразу. Совсем старые данные не используем.
+        if (lastRecordedMs > 0L && now - lastRecordedMs <= 120_000L) {
+            evaluateAndNotify(now);
+        }
+    }
+
+    public synchronized void stopMonitoringSession() {
+        monitoringActive = false;
+        resetAlertStateOnly();
+        NotificationHelper.cancelAlert(app);
+    }
+
+    /**
+     * Пересчитывает текст уже показанной тревоги после смены единиц.
+     * Уведомление обновляется без звука; пороги и состояние тревоги не меняются.
+     */
+    public synchronized void refreshAlertTextForCurrentUnits() {
+        if (!monitoringActive || alertState == AlertState.NONE) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        TrendSnapshot snapshot = TrendCalculator.compute(samples, segmentStartMs, now);
+        if (!snapshot.hasAnyTrend()) {
+            return;
+        }
+        Sensitivity sensitivity = Prefs.getSensitivity(app);
+        String title = AlertTexts.title(app, alertState);
+        String body = AlertTexts.body(app, alertState, snapshot, sensitivity);
+        Prefs.setAlertMessage(app, title, body);
+        NotificationHelper.showAlert(app, alertState, title, body, false);
+    }
+
+    public synchronized void clearHistory() {
+        db.clear();
+        samples.clear();
+        lastRecordedMs = 0L;
+        segmentStartMs = System.currentTimeMillis();
+        Prefs.setSegmentStart(app, segmentStartMs);
+        resetAlertStateOnly();
+        Prefs.setLastSoundAt(app, 0L);
+        NotificationHelper.cancelAlert(app);
+        PressureMonitorService.refreshMonitorNotification(app);
+    }
+
+    private void evaluateAndNotify(long now) {
+        TrendSnapshot snapshot = TrendCalculator.compute(samples, segmentStartMs, now);
+        // Пока после запуска или сброса высоты нет ни одного окна, стараемся
+        // не снимать уже показанную тревогу и не придумывать новую.
+        if (!snapshot.hasAnyTrend()) {
+            return;
+        }
+        Sensitivity sensitivity = Prefs.getSensitivity(app);
+        AlertState next = AlertEvaluator.evaluate(alertState, snapshot, sensitivity,
+                Prefs.isWatchEnabled(app), Prefs.isRiseEnabled(app));
+        if (next == alertState) {
+            return;
+        }
+        AlertState old = alertState;
+        alertState = next;
+        Prefs.setAlertState(app, next);
+        if (next == AlertState.NONE) {
+            Prefs.clearAlertMessage(app);
+            NotificationHelper.cancelAlert(app);
+            return;
+        }
+        String title = AlertTexts.title(app, next);
+        String body = AlertTexts.body(app, next, snapshot, sensitivity);
+        Prefs.setAlertMessage(app, title, body);
+
+        boolean withSound = false;
+        if (next.isCritical() && !old.isCritical()) {
+            long lastSound = Prefs.getLastSoundAt(app);
+            if (Prefs.isSoundEnabled(app) && now - lastSound >= SOUND_COOLDOWN_MS) {
+                withSound = true;
+                Prefs.setLastSoundAt(app, now);
+            }
+        } else if (next.isCritical() && old.direction != next.direction) {
+            long lastSound = Prefs.getLastSoundAt(app);
+            if (Prefs.isSoundEnabled(app) && now - lastSound >= SOUND_COOLDOWN_MS) {
+                withSound = true;
+                Prefs.setLastSoundAt(app, now);
+            }
+        }
+        NotificationHelper.showAlert(app, next, title, body, withSound);
+    }
+
+    private Double valueNear(long targetMs, long toleranceMs) {
+        Sample best = null;
+        long bestDiff = Long.MAX_VALUE;
+        for (int i = samples.size() - 1; i >= 0; i--) {
+            Sample s = samples.get(i);
+            long diff = Math.abs(s.timestampMs - targetMs);
+            if (diff <= toleranceMs && diff < bestDiff) {
+                best = s;
+                bestDiff = diff;
+            }
+            if (s.timestampMs < targetMs - toleranceMs) {
+                break;
+            }
+        }
+        return best == null ? null : best.hpa;
+    }
+
+    private void resetAlertStateOnly() {
+        alertState = AlertState.NONE;
+        Prefs.resetAlertState(app);
+        NotificationHelper.cancelAlert(app);
+    }
+}

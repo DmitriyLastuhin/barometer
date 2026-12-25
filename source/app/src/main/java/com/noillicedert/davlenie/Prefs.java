@@ -1,0 +1,154 @@
+package com.noillicedert.davlenie;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/** Единственное место, где хранятся пользовательские настройки и состояние тревоги. */
+public final class Prefs {
+    public static final String FILE = "settings";
+
+    private static final String KEY_MONITORING = "monitoring_enabled";
+    private static final String KEY_ONBOARDING = "onboarding_seen";
+    private static final String KEY_SOUND = "sound_enabled";
+    private static final String KEY_WATCH = "watch_enabled";
+    private static final String KEY_RISE = "rise_enabled";
+    private static final String KEY_SENSITIVITY = "sensitivity";
+    private static final String KEY_LOW_VISION = "low_vision";
+    private static final String KEY_ALERT_STATE = "alert_state";
+    private static final String KEY_ALERT_TITLE = "alert_title";
+    private static final String KEY_ALERT_BODY = "alert_body";
+    private static final String KEY_LAST_SOUND_AT = "last_sound_at";
+    private static final String KEY_SEGMENT_START = "segment_start_ms";
+    private static final String KEY_LAST_PRUNE = "last_prune_ms";
+    private static final String KEY_PRESSURE_UNIT = "pressure_unit";
+
+    private Prefs() {
+    }
+
+    public static SharedPreferences sp(Context context) {
+        return context.getApplicationContext().getSharedPreferences(FILE, Context.MODE_PRIVATE);
+    }
+
+    public static boolean isMonitoringEnabled(Context c) {
+        return sp(c).getBoolean(KEY_MONITORING, false);
+    }
+
+    public static void setMonitoringEnabled(Context c, boolean value) {
+        sp(c).edit().putBoolean(KEY_MONITORING, value).apply();
+    }
+
+    public static boolean sawOnboarding(Context c) {
+        return sp(c).getBoolean(KEY_ONBOARDING, false);
+    }
+
+    public static void setSawOnboarding(Context c, boolean value) {
+        sp(c).edit().putBoolean(KEY_ONBOARDING, value).apply();
+    }
+
+    public static boolean isSoundEnabled(Context c) {
+        return sp(c).getBoolean(KEY_SOUND, true);
+    }
+
+    public static void setSoundEnabled(Context c, boolean value) {
+        sp(c).edit().putBoolean(KEY_SOUND, value).apply();
+    }
+
+    public static boolean isWatchEnabled(Context c) {
+        return sp(c).getBoolean(KEY_WATCH, true);
+    }
+
+    public static void setWatchEnabled(Context c, boolean value) {
+        sp(c).edit().putBoolean(KEY_WATCH, value).apply();
+    }
+
+    public static boolean isRiseEnabled(Context c) {
+        return sp(c).getBoolean(KEY_RISE, true);
+    }
+
+    public static void setRiseEnabled(Context c, boolean value) {
+        sp(c).edit().putBoolean(KEY_RISE, value).apply();
+    }
+
+    public static Sensitivity getSensitivity(Context c) {
+        return Sensitivity.fromKey(sp(c).getString(KEY_SENSITIVITY, Sensitivity.STANDARD.key));
+    }
+
+    public static void setSensitivity(Context c, Sensitivity value) {
+        sp(c).edit().putString(KEY_SENSITIVITY, value.key).apply();
+    }
+
+    public static boolean isLowVision(Context c) {
+        return sp(c).getBoolean(KEY_LOW_VISION, false);
+    }
+
+    public static void setLowVision(Context c, boolean value) {
+        sp(c).edit().putBoolean(KEY_LOW_VISION, value).apply();
+    }
+
+    public static AlertState getAlertState(Context c) {
+        return AlertState.fromKey(sp(c).getString(KEY_ALERT_STATE, AlertState.NONE.name()));
+    }
+
+    public static void setAlertState(Context c, AlertState state) {
+        sp(c).edit().putString(KEY_ALERT_STATE, state.name()).apply();
+    }
+
+    public static String getAlertTitle(Context c) {
+        return sp(c).getString(KEY_ALERT_TITLE, "");
+    }
+
+    public static String getAlertBody(Context c) {
+        return sp(c).getString(KEY_ALERT_BODY, "");
+    }
+
+    public static void setAlertMessage(Context c, String title, String body) {
+        sp(c).edit().putString(KEY_ALERT_TITLE, title).putString(KEY_ALERT_BODY, body).apply();
+    }
+
+    public static void clearAlertMessage(Context c) {
+        sp(c).edit().remove(KEY_ALERT_TITLE).remove(KEY_ALERT_BODY).apply();
+    }
+
+    public static long getLastSoundAt(Context c) {
+        return sp(c).getLong(KEY_LAST_SOUND_AT, 0L);
+    }
+
+    public static void setLastSoundAt(Context c, long value) {
+        sp(c).edit().putLong(KEY_LAST_SOUND_AT, value).apply();
+    }
+
+    public static long getSegmentStart(Context c) {
+        return sp(c).getLong(KEY_SEGMENT_START, 0L);
+    }
+
+    public static void setSegmentStart(Context c, long value) {
+        sp(c).edit().putLong(KEY_SEGMENT_START, value).apply();
+    }
+
+    public static long getLastPrune(Context c) {
+        return sp(c).getLong(KEY_LAST_PRUNE, 0L);
+    }
+
+    public static void setLastPrune(Context c, long value) {
+        sp(c).edit().putLong(KEY_LAST_PRUNE, value).apply();
+    }
+
+    /** Новая установка и обновление без сохранённого выбора показывают мм рт. ст. */
+    public static PressureUnit getPressureUnit(Context c) {
+        return PressureUnit.fromKey(sp(c).getString(KEY_PRESSURE_UNIT,
+                PressureUnit.MMHG.key));
+    }
+
+    public static void setPressureUnit(Context c, PressureUnit value) {
+        sp(c).edit().putString(KEY_PRESSURE_UNIT, value.key).apply();
+    }
+
+    /** Сбрасывает только состояние тревоги, не историю и не пользовательские настройки. */
+    public static void resetAlertState(Context c) {
+        sp(c).edit()
+                .putString(KEY_ALERT_STATE, AlertState.NONE.name())
+                .remove(KEY_ALERT_TITLE)
+                .remove(KEY_ALERT_BODY)
+                .apply();
+    }
+}

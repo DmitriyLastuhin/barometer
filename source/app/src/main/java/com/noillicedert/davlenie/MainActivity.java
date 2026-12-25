@@ -1,0 +1,488 @@
+package com.noillicedert.davlenie;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.View;
+import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+
+/** Главный экран: текущее давление, тенденция и управление наблюдением. */
+public final class MainActivity extends BaseActivity implements SensorEventListener {
+    private static final int REQUEST_NOTIFICATIONS = 1001;
+    private static final long SENSOR_PERIOD_US = 5_000_000L;
+    private static final long STALE_AFTER_MS = 2L * 60L * 1000L;
+    private static final long UI_TICK_MS = 5_000L;
+    // TalkBack успевает назначить свой начальный фокус после onWindowFocusChanged;
+    // через 800 мс переводим его на карточку давления.
+    private static final long PRESSURE_FOCUS_DELAY_MS = 800L;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            refreshUi();
+            handler.postDelayed(this, UI_TICK_MS);
+        }
+    };
+
+    private PressureEngine engine;
+    private SensorManager sensorManager;
+    private Sensor pressureSensor;
+    private boolean hasSensor;
+    private boolean sensorRegistered;
+    private boolean pendingEnableAfterPermission;
+    private AlertState lastCardState;
+    private boolean pendingPressureFocus;
+
+    private View mainContent;
+    private View topBar;
+    private View bottomBar;
+    private View sensorMissing;
+    private MaterialCardView statusCard;
+    private TextView statusTitle;
+    private TextView pressureValue;
+    private TextView updatedAt;
+    private TextView statusExplanation;
+    private TextView trendOneHour;
+    private TextView trendThreeHours;
+    private MaterialButton monitorButton;
+    private MaterialButton historyButton;
+    private MaterialButton settingsButton;
+    private MaterialButton helpButton;
+    private TextView notificationWarning;
+    private MaterialButton openNotificationSettingsButton;
+
+    private final Runnable pressureFocus = new Runnable() {
+        @Override
+        public void run() {
+            if (!pendingPressureFocus) {
+                return;
+            }
+            AccessibilityManager am = (AccessibilityManager)
+                    getSystemService(ACCESSIBILITY_SERVICE);
+            if (!hasSensor || statusCard == null || am == null || !am.isEnabled()) {
+                pendingPressureFocus = false;
+                return;
+            }
+            if (!statusCard.isShown() || !statusCard.hasWindowFocus()) {
+                // Окно ещё не получило фокус. Не сдаёмся: onWindowFocusChanged
+                // запустит эту же попытку, когда экран действительно готов.
+                return;
+            }
+            pendingPressureFocus = false;
+            statusCard.performAccessibilityAction(
+                    AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        setUpScreen(R.string.main_pane_title);
+
+        engine = PressureEngine.get(this);
+        bindViews();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // Android 14+ умеет запросить начальный accessibility-фокус для
+            // конкретного узла. Тогда TalkBack сразу открывает карточку
+            // давления и не фокусирует сначала кнопку «О приложении».
+            statusCard.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(View host,
+                                                              AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setRequestInitialAccessibilityFocus(true);
+                }
+            });
+        }
+        if (Prefs.isLowVision(this)) {
+            // В этом режиме шрифт уже увеличен на 32%; чуть уменьшаем только
+            // самое крупное число, чтобы «760,0 мм рт. ст.» или «1025,5 гПа»
+            // оставалось одной строкой.
+            pressureValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f);
+        }
+
+        sensorManager = (SensorManager) getSystemService(SENSOR_SERVICE);
+        pressureSensor = sensorManager == null ? null
+                : sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE);
+        hasSensor = pressureSensor != null;
+
+        monitorButton.setOnClickListener(v -> onMonitorButton());
+        openNotificationSettingsButton.setOnClickListener(v -> openNotificationSettings());
+        historyButton.setOnClickListener(v ->
+                startActivity(new Intent(this, HistoryActivity.class)));
+        settingsButton.setOnClickListener(v ->
+                startActivity(new Intent(this, SettingsActivity.class)));
+        helpButton.setOnClickListener(v ->
+                startActivity(new Intent(this, HelpActivity.class)));
+
+        if (!hasSensor) {
+            mainContent.setVisibility(View.GONE);
+            topBar.setVisibility(View.GONE);
+            bottomBar.setVisibility(View.GONE);
+            sensorMissing.setVisibility(View.VISIBLE);
+        } else if (!Prefs.sawOnboarding(this)) {
+            showOnboarding();
+        }
+        refreshUi();
+    }
+
+    private void bindViews() {
+        mainContent = findViewById(R.id.mainContent);
+        topBar = findViewById(R.id.topBar);
+        bottomBar = findViewById(R.id.bottomBar);
+        sensorMissing = findViewById(R.id.sensorMissing);
+        statusCard = findViewById(R.id.statusCard);
+        statusTitle = findViewById(R.id.statusTitle);
+        pressureValue = findViewById(R.id.pressureValue);
+        updatedAt = findViewById(R.id.updatedAt);
+        statusExplanation = findViewById(R.id.statusExplanation);
+        trendOneHour = findViewById(R.id.trendOneHour);
+        trendThreeHours = findViewById(R.id.trendThreeHours);
+        monitorButton = findViewById(R.id.monitorButton);
+        historyButton = findViewById(R.id.historyButton);
+        settingsButton = findViewById(R.id.settingsButton);
+        helpButton = findViewById(R.id.helpButton);
+        notificationWarning = findViewById(R.id.notificationWarning);
+        openNotificationSettingsButton = findViewById(R.id.openNotificationSettingsButton);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (hasSensor) {
+            // Если службу остановила система, возвращаем её без действий пользователя.
+            if (Prefs.isMonitoringEnabled(this)) {
+                MonitorController.start(this);
+            }
+            if (!sensorRegistered) {
+                sensorRegistered = sensorManager.registerListener(this, pressureSensor,
+                        (int) SENSOR_PERIOD_US, 0, handler);
+            }
+            if (pendingEnableAfterPermission
+                    && MonitorController.hasNotificationPermission(this)) {
+                pendingEnableAfterPermission = false;
+                startMonitoringNow();
+            }
+        }
+        handler.removeCallbacks(ticker);
+        handler.post(ticker);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // Запасной путь для Android 10–13, где запроса начального
+            // accessibility-фокуса ещё нет.
+            pendingPressureFocus = true;
+            handler.removeCallbacks(pressureFocus);
+            handler.postDelayed(pressureFocus, PRESSURE_FOCUS_DELAY_MS);
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        handler.removeCallbacks(ticker);
+        pendingPressureFocus = false;
+        handler.removeCallbacks(pressureFocus);
+        if (sensorRegistered && sensorManager != null) {
+            sensorManager.unregisterListener(this);
+            sensorRegistered = false;
+        }
+        super.onPause();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && pendingPressureFocus) {
+            handler.removeCallbacks(pressureFocus);
+            handler.postDelayed(pressureFocus, PRESSURE_FOCUS_DELAY_MS);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacks(ticker);
+        super.onDestroy();
+    }
+
+    private void onMonitorButton() {
+        if (Prefs.isMonitoringEnabled(this)) {
+            MonitorController.stop(this);
+            refreshUi();
+            return;
+        }
+        tryEnableMonitoring();
+    }
+
+    private void tryEnableMonitoring() {
+        if (!hasSensor) {
+            return;
+        }
+        if (MonitorController.hasNotificationPermission(this)) {
+            startMonitoringNow();
+            return;
+        }
+        pendingEnableAfterPermission = true;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_NOTIFICATIONS);
+        } else {
+            showNotificationsDeniedDialog();
+        }
+    }
+
+    private void startMonitoringNow() {
+        boolean ok = MonitorController.start(this);
+        if (!ok) {
+            Toast.makeText(this, R.string.monitoring_start_failed, Toast.LENGTH_LONG).show();
+        }
+        refreshUi();
+    }
+
+    private void showOnboarding() {
+        final boolean alreadyAllowed = MonitorController.hasNotificationPermission(this);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.onboarding_title)
+                .setMessage(R.string.onboarding_message)
+                .setCancelable(false)
+                .setPositiveButton(alreadyAllowed
+                                ? R.string.onboarding_enable : R.string.onboarding_allow,
+                        (dialog, which) -> {
+                            Prefs.setSawOnboarding(this, true);
+                            if (alreadyAllowed) {
+                                startMonitoringNow();
+                            } else {
+                                pendingEnableAfterPermission = true;
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    requestPermissions(
+                                            new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                                            REQUEST_NOTIFICATIONS);
+                                } else {
+                                    showNotificationsDeniedDialog();
+                                }
+                            }
+                        })
+                .setNegativeButton(R.string.onboarding_later, (dialog, which) ->
+                        Prefs.setSawOnboarding(this, true))
+                .show();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_NOTIFICATIONS) {
+            return;
+        }
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (granted) {
+            if (pendingEnableAfterPermission) {
+                pendingEnableAfterPermission = false;
+                startMonitoringNow();
+            }
+        } else {
+            pendingEnableAfterPermission = true;
+            showNotificationsDeniedDialog();
+        }
+        refreshUi();
+    }
+
+    private void showNotificationsDeniedDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.notifications_denied_title)
+                .setMessage(R.string.notifications_denied_message)
+                .setPositiveButton(R.string.open_settings, (dialog, which) ->
+                        openNotificationSettings())
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void openNotificationSettings() {
+        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        startActivity(i);
+    }
+
+    private void refreshUi() {
+        if (!hasSensor || engine == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        TrendSnapshot snapshot = engine.getSnapshot(now);
+        AlertState displayState = engine.getDisplayState(now, true);
+        AlertState cardState = displayState;
+
+        String title;
+        String explanation;
+        String updated;
+        String pressureText;
+        String pressureDescription;
+
+        boolean stale = snapshot.hasReading()
+                && snapshot.latestAgeMs(now) > STALE_AFTER_MS;
+        if (!snapshot.hasReading()) {
+            title = getString(R.string.status_waiting_title);
+            explanation = getString(R.string.status_waiting_explanation);
+            updated = getString(R.string.status_update_never);
+            pressureText = getString(R.string.status_waiting_value);
+            pressureDescription = getString(R.string.pressure_description_waiting);
+            cardState = AlertState.NONE;
+        } else {
+            pressureText = AlertTexts.valueWithUnit(this, snapshot.latestHpa);
+            PressureUnit unit = Prefs.getPressureUnit(this);
+            pressureDescription = getString(R.string.pressure_description,
+                    AlertTexts.formatNumber(this, unit.fromHpa(snapshot.latestHpa)),
+                    getString(unit.spokenLabelRes));
+            String time = Ui.formatTime(snapshot.latestTimestampMs);
+            if (stale) {
+                title = getString(R.string.status_stale_title);
+                explanation = getString(R.string.status_stale_explanation);
+                updated = getString(R.string.updated_long_ago, time);
+                cardState = AlertState.NONE;
+            } else {
+                updated = getString(R.string.updated_at, time);
+                if (displayState != AlertState.NONE) {
+                    title = AlertTexts.title(this, displayState);
+                    if (snapshot.hasAnyTrend()) {
+                        // Пересчитываем из свежих данных и текущих единиц, чтобы
+                        // карточка не показывала старую единицу после переключения.
+                        explanation = AlertTexts.body(this, displayState, snapshot,
+                                Prefs.getSensitivity(this));
+                    } else {
+                        String stored = Prefs.getAlertBody(this);
+                        explanation = stored.isEmpty()
+                                ? AlertTexts.body(this, displayState, snapshot,
+                                Prefs.getSensitivity(this))
+                                : stored;
+                    }
+                } else if (!snapshot.hasAnyTrend()) {
+                    title = getString(R.string.status_accumulating_title);
+                    explanation = getString(R.string.status_accumulating_explanation);
+                } else {
+                    title = getString(R.string.status_no_change_title);
+                    // Нормальное состояние уже полностью описано в группе
+                    // текущих данных; отдельная длинная строка не нужна.
+                    explanation = "";
+                }
+            }
+        }
+
+        setTextIfChanged(statusTitle, title);
+        setTextIfChanged(pressureValue, pressureText);
+        if (!TextUtils.equals(pressureValue.getContentDescription(), pressureDescription)) {
+            pressureValue.setContentDescription(pressureDescription);
+        }
+        setTextIfChanged(updatedAt, updated);
+        setTextIfChanged(statusExplanation, explanation);
+        setVisibilityIfChanged(statusExplanation, explanation.isEmpty() ? View.GONE : View.VISIBLE);
+        // Не трогаем оформление и не шлём accessibility-события каждые 5 секунд,
+        // если состояние не изменилось: TalkBack не должен просыпаться впустую.
+        if (lastCardState != cardState) {
+            Ui.styleStatusCard(this, statusCard, statusTitle, pressureValue, updatedAt,
+                    statusExplanation, cardState);
+            Ui.RiskPalette palette = Ui.riskPalette(this, cardState);
+            trendOneHour.setTextColor(palette.body);
+            trendThreeHours.setTextColor(palette.body);
+            lastCardState = cardState;
+        }
+
+        setTextIfChanged(trendOneHour, AlertTexts.mainTrendHour(this, snapshot.delta1h));
+        setTextIfChanged(trendThreeHours, AlertTexts.mainTrendThreeHours(this, snapshot.delta3h));
+
+        // TalkBack читает всю текущую сводку одним коротким элементом,
+        // без поясняющих абзацев. Пояснение состояния — отдельная строка ниже.
+        String liveDescription = buildLiveDescription(title, updated, snapshot);
+        if (!TextUtils.equals(statusCard.getContentDescription(), liveDescription)) {
+            statusCard.setContentDescription(liveDescription);
+        }
+
+        boolean monitoringOn = Prefs.isMonitoringEnabled(this);
+        setTextIfChanged(monitorButton, getText(monitoringOn
+                ? R.string.monitor_button_stop : R.string.monitor_button_start));
+        setContentDescriptionIfChanged(monitorButton, getString(monitoringOn
+                ? R.string.monitor_button_stop : R.string.monitor_button_start));
+        setContentDescriptionIfChanged(historyButton,
+                getString(R.string.history_button_description));
+        setContentDescriptionIfChanged(settingsButton,
+                getString(R.string.settings_button_description));
+        setContentDescriptionIfChanged(helpButton,
+                getString(R.string.help_button_description));
+
+        boolean notificationsDenied = !MonitorController.hasNotificationPermission(this);
+        setVisibilityIfChanged(notificationWarning,
+                notificationsDenied ? View.VISIBLE : View.GONE);
+        setVisibilityIfChanged(openNotificationSettingsButton,
+                notificationsDenied ? View.VISIBLE : View.GONE);
+    }
+
+    private String buildLiveDescription(String title, String updated,
+                                        TrendSnapshot snapshot) {
+        if (!snapshot.hasReading()) {
+            return getString(R.string.live_waiting_description, title);
+        }
+        StringBuilder text = new StringBuilder();
+        text.append(getString(R.string.live_pressure_prefix,
+                AlertTexts.valueSpoken(this, snapshot.latestHpa)));
+        text.append(' ').append(title).append('.');
+        text.append(' ').append(AlertTexts.mainTrendHour(this, snapshot.delta1h));
+        text.append(' ').append(AlertTexts.mainTrendThreeHours(this, snapshot.delta3h));
+        text.append(' ').append(updated).append('.');
+        return text.toString();
+    }
+
+    private static void setTextIfChanged(TextView view, CharSequence value) {
+        if (!TextUtils.equals(view.getText(), value)) {
+            view.setText(value);
+        }
+    }
+
+    private static void setVisibilityIfChanged(View view, int visibility) {
+        if (view.getVisibility() != visibility) {
+            view.setVisibility(visibility);
+        }
+    }
+
+    private static void setContentDescriptionIfChanged(View view, CharSequence value) {
+        if (!TextUtils.equals(view.getContentDescription(), value)) {
+            view.setContentDescription(value);
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (event == null || event.sensor == null
+                || event.sensor.getType() != Sensor.TYPE_PRESSURE
+                || event.values == null || event.values.length == 0) {
+            return;
+        }
+        float value = event.values[0];
+        if (Float.isFinite(value)) {
+            engine.acceptReading(value, System.currentTimeMillis());
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        // Достаточно собственного временного ряда; см. PressureMonitorService.
+    }
+}

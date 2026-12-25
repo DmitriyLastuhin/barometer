@@ -1,0 +1,30 @@
+# Gradle / Android build output
+.gradle/
+source/.gradle/
+source/build/
+source/app/build/
+source/local.properties
+
+# Signing material stays on this machine
+source/keystore.properties
+keystore.properties
+source/keystore/
+*.jks
+*.keystore
+*.pass
+
+# Local release helper and assistant notes reference this machine's keys and paths
+sign-release.ps1
+AGENTS.md
+
+# IDE
+.idea/
+*.iml
+
+# Local tooling
+*.log
+*.tmp
+test-tools/*.sql
+test-tools/*.txt
+test-tools/settings-*.xml
+test-tools/*.apk

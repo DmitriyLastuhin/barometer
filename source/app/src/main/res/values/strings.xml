@@ -1,0 +1,167 @@
+<resources>
+    <string name="app_name">Барометр</string>
+    <string name="settings_title">Настройки</string>
+    <string name="history_title">История давления</string>
+
+    <string name="main_pane_title">Текущее давление</string>
+    <string name="settings_pane_title">Настройки наблюдения и доступности</string>
+    <string name="history_pane_title">История давления за неделю</string>
+
+    <string name="back">Назад</string>
+
+    <string name="status_waiting_title">Ожидаю показания датчика</string>
+    <string name="status_waiting_explanation">Обычно первые данные приходят через несколько секунд.</string>
+    <string name="status_waiting_value">—</string>
+    <string name="status_update_never">Данные ещё не получены</string>
+    <string name="status_accumulating_title">Идёт накопление данных</string>
+    <string name="status_accumulating_explanation">Для первой оценки нужно около часа наблюдений.</string>
+    <string name="status_no_change_title">Существенных изменений нет</string>
+    <string name="status_stale_title">Датчик не отвечает</string>
+    <string name="status_stale_explanation">Последние показания устарели. Проверьте, что наблюдение включено, и при необходимости откройте приложение снова.</string>
+    <string name="updated_at">Обновлено в %1$s</string>
+    <string name="updated_long_ago">Последнее обновление: %1$s</string>
+
+    <string name="unit_mmhg_short">мм рт. ст.</string>
+    <string name="unit_hpa_short">гПа</string>
+    <string name="unit_mmhg_spoken">миллиметра ртутного столба</string>
+    <string name="unit_hpa_spoken">гектопаскаля</string>
+    <string name="pressure_value">%1$s %2$s</string>
+    <string name="pressure_description">Текущее давление: %1$s %2$s</string>
+    <string name="pressure_description_waiting">Текущее давление пока неизвестно</string>
+    <string name="live_waiting_description">Давление сейчас неизвестно. %1$s.</string>
+    <string name="live_pressure_prefix">Давление: %1$s.</string>
+
+    <string name="sensor_missing_title">На телефоне нет датчика давления</string>
+    <string name="sensor_missing_text">Это приложение берёт давление только со встроенного барометра. Без него я не могу измерять давление и не буду подменять его данными из интернета или прогнозом погоды.</string>
+
+    <string name="heading_dynamics">Динамика</string>
+    <string name="heading_last_hour">За час</string>
+    <string name="heading_last_three_hours">За три часа</string>
+    <string name="trend_no_change">Без изменений</string>
+    <string name="trend_plus">Плюс %1$s %2$s</string>
+    <string name="trend_minus">Минус %1$s %2$s</string>
+    <string name="trend_hour_value">За час: %1$s</string>
+    <string name="trend_three_hours_value">За три часа: %1$s</string>
+    <string name="trend_hour_insufficient">За час: данных пока недостаточно.</string>
+    <string name="trend_three_hours_insufficient">За три часа: данных пока недостаточно.</string>
+    <string name="monitor_button_start">Включить наблюдение</string>
+    <string name="monitor_button_stop">Остановить наблюдение</string>
+    <string name="monitoring_start_failed">Не удалось запустить наблюдение. Попробуйте ещё раз.</string>
+    <string name="history_button_description">История давления</string>
+    <string name="settings_button">Настройки</string>
+    <string name="settings_button_description">Настройки</string>
+
+    <string name="notifications_denied_warning">Уведомления запрещены в настройках телефона. Предупреждения не появятся в шторке.</string>
+    <string name="open_notification_settings">Открыть настройки уведомлений</string>
+
+    <string name="onboarding_title">Включить наблюдение за давлением?</string>
+    <string name="onboarding_message">Приложение читает только встроенный датчик давления телефона. Интернет и геолокация не используются.\n\nЧтобы предупреждения приходили вовремя, даже когда приложение закрыто, разрешите уведомления и оставьте наблюдение включённым. В строке состояния будет постоянное уведомление о работе наблюдения. На критичных изменениях прозвучит звук.\n\nTalkBack прочитает уведомление обычным способом. Само приложение голосом не говорит.</string>
+    <string name="onboarding_allow">Разрешить и включить</string>
+    <string name="onboarding_enable">Включить</string>
+    <string name="onboarding_later">Не сейчас</string>
+    <string name="notifications_denied_title">Уведомления отключены</string>
+    <string name="notifications_denied_message">Без разрешения на уведомления предупреждения не смогут появиться в шторке. Откройте настройки уведомлений и разрешите их для приложения «Барометр».</string>
+    <string name="open_settings">Открыть настройки</string>
+    <string name="close">Закрыть</string>
+
+    <string name="channel_monitor_name">Наблюдение за давлением</string>
+    <string name="channel_monitor_desc">Тихое уведомление о том, что приложение проверяет давление примерно раз в 15 минут.</string>
+    <string name="channel_critical_sound_name">Критичные изменения — со звуком</string>
+    <string name="channel_critical_sound_desc">Резкое падение или рост давления. Сообщение появляется в шторке и звучит один раз.</string>
+    <string name="channel_critical_silent_name">Критичные изменения — без звука</string>
+    <string name="channel_critical_silent_desc">Резкое падение или рост давления без звукового сигнала. Звук отключён в настройках приложения или включена защита от повторов.</string>
+    <string name="channel_watch_name">Заметные изменения — без звука</string>
+    <string name="channel_watch_desc">Тихое предварительное уведомление о заметном изменении давления.</string>
+
+    <string name="monitor_notification_title">Наблюдение за давлением</string>
+    <string name="monitor_notification_pressure">Последнее давление: %1$s</string>
+    <string name="monitor_notification_no_pressure">Давление пока не измерено</string>
+    <string name="notification_stop">Остановить</string>
+
+    <string name="alert_watch_fall_title">Давление заметно снижается</string>
+    <string name="alert_watch_fall_body">%1$s %2$s. Возможны осадки.</string>
+    <string name="alert_critical_fall_title">Резкое падение давления</string>
+    <string name="alert_critical_fall_body">%1$s %2$s. Возможны осадки и усиление ветра.</string>
+    <string name="alert_watch_rise_title">Давление заметно растёт</string>
+    <string name="alert_watch_rise_body">%1$s %2$s. Погода может измениться.</string>
+    <string name="alert_critical_rise_title">Резкий рост давления</string>
+    <string name="alert_critical_rise_body">%1$s %2$s. Возможны усиление ветра и прояснение.</string>
+    <string name="alert_generic_body">Давление изменилось. Откройте приложение, чтобы посмотреть подробности.</string>
+    <string name="window_hour">за час</string>
+    <string name="window_three_hours">за три часа</string>
+
+    <string name="test_notification_title">Проверка уведомления</string>
+    <string name="test_notification_body">Так выглядит предупреждение о резком изменении давления.</string>
+
+    <string name="history_intro">Показания датчика этого телефона. Время местное.</string>
+    <string name="history_summary_heading">За сутки</string>
+    <string name="history_hourly_heading">По часам за сутки</string>
+    <string name="history_daily_heading">По дням за неделю</string>
+    <string name="history_hourly_note">Среднее давление за каждый час.</string>
+    <string name="history_daily_note">Среднее давление за каждый день.</string>
+    <string name="history_empty">Записей пока нет. Когда датчик начнёт присылать показания, они появятся здесь автоматически.</string>
+    <string name="history_no_day">За последние сутки записей нет.</string>
+    <string name="history_no_hourly">За последние сутки записей пока мало.</string>
+    <string name="history_no_daily">Для дневной сводки нужно больше данных. Она появится после первого дня наблюдений.</string>
+    <string name="history_summary_min_max">Минимум: %1$s Максимум: %2$s</string>
+    <string name="history_summary_change">Изменение от первого показания за сутки: %1$s</string>
+    <string name="history_summary_latest">Последнее показание: %1$s Время: %2$s.</string>
+    <string name="history_hour_row">%1$s — %2$s</string>
+    <string name="history_day_row">%1$s — %2$s в среднем</string>
+
+    <string name="section_units">Единицы давления</string>
+    <string name="units_help">По умолчанию — миллиметры ртутного столба. Гектопаскаль (гПа) — стандартная метеорологическая единица давления: 1 гПа = 100 Па. При переключении меняются все экраны, история и уведомления.</string>
+    <string name="unit_mmhg_option">Миллиметры ртутного столба (мм рт. ст.)</string>
+    <string name="unit_hpa_option">Стандартные паскали — гектопаскали (гПа)</string>
+    <string name="section_notifications">Уведомления</string>
+    <string name="sound_switch">Звук при критичных изменениях</string>
+    <string name="sound_switch_desc">При резком падении или росте давления прозвучит сигнал. Системные громкость и режим «Не беспокоить» соблюдаются.</string>
+    <string name="watch_switch">Предварительные уведомления</string>
+    <string name="watch_switch_desc">Тихие уведомления, когда давление заметно меняется, но резкий порог ещё не достигнут.</string>
+    <string name="rise_switch">Предупреждать о резком росте давления</string>
+    <string name="rise_switch_desc">Резкий рост тоже меняет самочувствие. Его уведомление звучит по тому же правилу, что и падение.</string>
+    <string name="sensitivity_heading">Чувствительность</string>
+    <string name="sensitivity_help">Порог резкого изменения за три часа. Если уведомлений слишком много, выберите более низкую чувствительность.</string>
+    <string name="sensitivity_high">Высокая: резкое изменение от %1$s за 3 часа</string>
+    <string name="sensitivity_standard">Стандартная: от %1$s за 3 часа</string>
+    <string name="sensitivity_strong">Только сильные: от %1$s за 3 часа</string>
+    <string name="test_notification_button">Проверить уведомление</string>
+    <string name="test_notification_note">Проверка использует текущие настройки звука и появляется в шторке.</string>
+    <string name="notification_system_button">Системные настройки уведомлений</string>
+
+    <string name="section_accessibility">Доступность</string>
+    <string name="low_vision_switch">Режим для слабовидящих</string>
+    <string name="low_vision_switch_desc">Крупный шрифт, чёрный фон, белый текст, жёлтые кнопки и увеличенные цели.</string>
+    <string name="low_vision_note">TalkBack и системный размер шрифта продолжают работать.</string>
+
+    <string name="section_reliability">Надёжность фоновых уведомлений</string>
+    <string name="reliability_text">В фоне давление проверяется примерно раз в 15 минут, поэтому предупреждение может прийти с задержкой. Android может задерживать фоновые проверки для экономии батареи. Если предупреждения не приходят при выключенном экране, разрешите приложению неограниченную работу в фоне. На Samsung это «Батарея» → «Неограничено». Открыть системную карточку приложения можно в «Настройках» → «Фоновая работа».</string>
+    <string name="open_app_settings_button">Открыть системные настройки приложения</string>
+
+    <string name="section_data">Данные</string>
+    <string name="section_background">Фоновая работа</string>
+    <string name="clear_history_button">Очистить историю наблюдений</string>
+    <string name="clear_history_title">Очистить историю?</string>
+    <string name="clear_history_message">Все сохранённые показания давления будут удалены с телефона. Наблюдение, если оно включено, продолжится.</string>
+    <string name="clear">Очистить</string>
+    <string name="cancel">Отмена</string>
+    <string name="history_cleared">История очищена</string>
+
+    <string name="section_about">Сведения о приложении</string>
+    <string name="about_text">«Барометр» читает только встроенный барометр телефона. Приложение не запрашивает интернет, не использует геолокацию и не получает погоду из внешних источников.\n\nДавление измеряется там, где находится телефон. Поэтому важна тенденция, а не абсолютное число. Быстрое падение давления не гарантирует дождь, а приложение не является медицинским изделием.</string>
+    <string name="version">Версия %1$s</string>
+
+    <string name="section_basis">Как считаются предупреждения</string>
+    <string name="basis_text">За основу взята барометрическая тенденция — изменение давления за три часа, стандартный интервал метеонаблюдений. В медицинской оценке погоды ориентиром неблагоприятного изменения служит перепад около 4 гПа (3 мм рт. ст.) за три часа. Для более раннего предупреждения дополнительно проверяется изменение за час.\n\n1 гПа (100 Па) примерно равен 0,75 мм рт. ст. Высокая чувствительность: резкое изменение — от 3 гПа (2,3 мм рт. ст.) за 3 часа или от 1 гПа (0,75 мм рт. ст.) за час. Стандартная: от 4 гПа (3 мм рт. ст.) за 3 часа или от 1,5 гПа (1,1 мм рт. ст.) за час. Только сильные: от 6 гПа (4,5 мм рт. ст.) за 3 часа или от 2 гПа (1,5 мм рт. ст.) за час.\n\nОсадки возможны при быстром падении давления, но барометр не измеряет дождь. Предупреждение — вероятностный ориентир, а не точный прогноз.</string>
+
+    <string name="help_title">О приложении</string>
+    <string name="help_button_description">О приложении</string>
+    <string name="help_for_whom_heading">Для кого это приложение</string>
+    <string name="help_for_whom_text">«Барометр» создан для метеозависимых людей — в том числе незрячих и слабовидящих, — которым важно вовремя замечать изменения атмосферного давления. Приложение предупреждает о быстрых изменениях и возможных осадках, но не является медицинским изделием и не заменяет врача или прогноз погоды.</string>
+    <string name="help_what_heading">Что измеряет приложение</string>
+    <string name="help_what_text">Давление читается только со встроенного барометра телефона. Интернет, геолокация и погодные сайты не используются. Давление зависит от высоты, поэтому приложение оценивает изменение во времени, а не абсолютное число.</string>
+    <string name="help_alerts_heading">Что означают предупреждения</string>
+    <string name="help_alerts_text">Заметное изменение — тихое предупреждение в шторке: оно не звучит. Резкое изменение — критичное событие: уведомление звучит, если включён звук и система не в беззвучном режиме или режиме «Не беспокоить». Критичные уведомления появляются в шторке и не всплывают поверх экрана. Постоянное уведомление наблюдения тоже тихое.\n\nПовторный звук одного и того же критичного события подавляется на 20 минут. Короткие скачки при подъёме или спуске не считаются погодой. В фоне давление проверяется примерно раз в 15 минут, поэтому предупреждение может прийти с задержкой; при открытом приложении проверка чаще. После разрыва данных больше часа старая история не смешивается с новой.</string>
+    <string name="help_accessibility_text">Все элементы доступны TalkBack: у них есть понятные названия и роли, состояния переключателей озвучиваются. На главном экране текущие данные читаются одной короткой сводкой, а пояснение состояния идёт отдельной строкой.</string>
+
+</resources>

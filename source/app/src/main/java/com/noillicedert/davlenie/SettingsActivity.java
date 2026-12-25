@@ -1,0 +1,232 @@
+package com.noillicedert.davlenie;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.SwitchCompat;
+
+import com.google.android.material.button.MaterialButton;
+
+/** Настройки звука, порогов, доступности и локальных данных. */
+public final class SettingsActivity extends BaseActivity {
+    private static final int REQUEST_TEST_NOTIFICATIONS = 1002;
+
+    private SwitchCompat soundSwitch;
+    private SwitchCompat watchSwitch;
+    private SwitchCompat riseSwitch;
+    private SwitchCompat lowVisionSwitch;
+    private RadioGroup sensitivityGroup;
+    private RadioGroup unitGroup;
+    private boolean pendingTestAfterPermission;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_settings);
+        // Pane title делал прокручиваемый контейнер отдельным пунктом TalkBack:
+        // фокус охватывал весь экран настроек и разделы с заголовками не читались.
+        // Заголовок «Настройки» уже есть на экране как отдельный heading.
+        setUpScreen(R.string.settings_pane_title, false);
+
+        ((MaterialButton) findViewById(R.id.backButton)).setOnClickListener(v -> finish());
+        bindSwitches();
+        bindUnits();
+        bindSensitivity();
+        bindSectionHeadings();
+        updateSensitivityLabels();
+
+        ((MaterialButton) findViewById(R.id.testNotificationButton))
+                .setOnClickListener(v -> onTestClicked());
+        ((MaterialButton) findViewById(R.id.notificationSystemButton))
+                .setOnClickListener(v -> openNotificationSettings());
+        ((MaterialButton) findViewById(R.id.clearHistoryButton))
+                .setOnClickListener(v -> confirmClearHistory());
+        ((MaterialButton) findViewById(R.id.openAppSettingsButton))
+                .setOnClickListener(v -> openAppDetails());
+    }
+
+    private void bindSectionHeadings() {
+        int[] ids = {
+                R.id.settingsTitle,
+                R.id.unitsHeading,
+                R.id.notificationsHeading,
+                R.id.sensitivityHeading,
+                R.id.accessibilityHeading,
+                R.id.dataHeading,
+                R.id.backgroundHeading
+        };
+        for (int id : ids) {
+            Ui.markAsAccessibilityHeading(findViewById(id));
+        }
+    }
+
+    private void bindSwitches() {
+        soundSwitch = findViewById(R.id.soundSwitch);
+        soundSwitch.setChecked(Prefs.isSoundEnabled(this));
+        soundSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                Prefs.setSoundEnabled(this, isChecked));
+
+        watchSwitch = findViewById(R.id.watchSwitch);
+        watchSwitch.setChecked(Prefs.isWatchEnabled(this));
+        watchSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                Prefs.setWatchEnabled(this, isChecked));
+
+        riseSwitch = findViewById(R.id.riseSwitch);
+        riseSwitch.setChecked(Prefs.isRiseEnabled(this));
+        riseSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                Prefs.setRiseEnabled(this, isChecked));
+
+        lowVisionSwitch = findViewById(R.id.lowVisionSwitch);
+        lowVisionSwitch.setChecked(Prefs.isLowVision(this));
+        lowVisionSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked != Prefs.isLowVision(this)) {
+                Prefs.setLowVision(this, isChecked);
+                recreate();
+            }
+        });
+    }
+
+    private void bindSensitivity() {
+        sensitivityGroup = findViewById(R.id.sensitivityGroup);
+        Sensitivity current = Prefs.getSensitivity(this);
+        int checkedId;
+        switch (current) {
+            case HIGH:
+                checkedId = R.id.sensitivityHigh;
+                break;
+            case STRONG:
+                checkedId = R.id.sensitivityStrong;
+                break;
+            case STANDARD:
+            default:
+                checkedId = R.id.sensitivityStandard;
+                break;
+        }
+        sensitivityGroup.check(checkedId);
+        sensitivityGroup.setOnCheckedChangeListener((group, id) -> {
+            if (id == R.id.sensitivityHigh) {
+                Prefs.setSensitivity(this, Sensitivity.HIGH);
+            } else if (id == R.id.sensitivityStrong) {
+                Prefs.setSensitivity(this, Sensitivity.STRONG);
+            } else if (id == R.id.sensitivityStandard) {
+                Prefs.setSensitivity(this, Sensitivity.STANDARD);
+            }
+        });
+    }
+
+    private void bindUnits() {
+        unitGroup = findViewById(R.id.unitGroup);
+        PressureUnit current = Prefs.getPressureUnit(this);
+        unitGroup.check(current == PressureUnit.HPA ? R.id.unitHpa : R.id.unitMmHg);
+        unitGroup.setOnCheckedChangeListener((group, checkedId) -> {
+            PressureUnit selected;
+            if (checkedId == R.id.unitHpa) {
+                selected = PressureUnit.HPA;
+            } else if (checkedId == R.id.unitMmHg) {
+                selected = PressureUnit.MMHG;
+            } else {
+                return;
+            }
+            if (selected == Prefs.getPressureUnit(this)) {
+                return;
+            }
+            Prefs.setPressureUnit(this, selected);
+            updateSensitivityLabels();
+            PressureEngine.get(this).refreshAlertTextForCurrentUnits();
+            PressureMonitorService.refreshMonitorNotification(this);
+        });
+    }
+
+    /** Подписи порогов показываются в той же единице, что выбрана для всего приложения. */
+    private void updateSensitivityLabels() {
+        ((RadioButton) findViewById(R.id.sensitivityHigh)).setText(getString(
+                R.string.sensitivity_high,
+                AlertTexts.valueWithUnit(this, Sensitivity.HIGH.critical3h)));
+        ((RadioButton) findViewById(R.id.sensitivityStandard)).setText(getString(
+                R.string.sensitivity_standard,
+                AlertTexts.valueWithUnit(this, Sensitivity.STANDARD.critical3h)));
+        ((RadioButton) findViewById(R.id.sensitivityStrong)).setText(getString(
+                R.string.sensitivity_strong,
+                AlertTexts.valueWithUnit(this, Sensitivity.STRONG.critical3h)));
+    }
+
+    private void onTestClicked() {
+        if (MonitorController.hasNotificationPermission(this)) {
+            showTest();
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pendingTestAfterPermission = true;
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_TEST_NOTIFICATIONS);
+        } else {
+            showDeniedDialog();
+        }
+    }
+
+    private void showTest() {
+        NotificationHelper.showTest(this, Prefs.isSoundEnabled(this));
+    }
+
+    private void showDeniedDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.notifications_denied_title)
+                .setMessage(R.string.notifications_denied_message)
+                .setPositiveButton(R.string.open_settings, (dialog, which) ->
+                        openNotificationSettings())
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != REQUEST_TEST_NOTIFICATIONS) {
+            return;
+        }
+        boolean granted = grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (granted) {
+            if (pendingTestAfterPermission) {
+                pendingTestAfterPermission = false;
+                showTest();
+            }
+        } else {
+            pendingTestAfterPermission = false;
+            showDeniedDialog();
+        }
+    }
+
+    private void openNotificationSettings() {
+        startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+    }
+
+    private void openAppDetails() {
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName())));
+    }
+
+    private void confirmClearHistory() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.clear_history_title)
+                .setMessage(R.string.clear_history_message)
+                .setPositiveButton(R.string.clear, (dialog, which) -> {
+                    PressureEngine.get(this).clearHistory();
+                    Toast.makeText(this, R.string.history_cleared, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+}
