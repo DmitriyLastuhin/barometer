@@ -1,1 +1,1 @@
-c3d7d2cfbc541ca2d85a78101b7c9ec5eb27c0c396efdd878e4411836bfc1dde  barometer-3.1.apk
+4b267242815c39d6da339f3dd8d73b46f4dbb318e35a149ab9f14c5a36ce05f1  barometer-3.2.apk
