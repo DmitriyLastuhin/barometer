@@ -1,5 +1,15 @@
 # Отчёт о проверке «Барометр» 3.2
 
+## Бета 38: без действия по двойному касанию, но с вибрацией при фокусе
+
+Дата проверки: 26 декабря 2026.
+
+- Пользователь сказал убрать действие двойного касания: задач для него у строк нет. Повтор строки полностью удалён: строки больше не `clickable`/`focusable`, у них нет `OnClickListener`, selectable-фона и увеличенной до 48dp высоты. Карточка и подписи вернулись к прежним компактным размерам и положению.
+- Вместо ложной кнопки короткий тактильный отклик привязан к **accessibility-фокусу**. `MainActivity.makeFocusTactile` ставит TextView `View.AccessibilityDelegate`; в `sendAccessibilityEvent` при `TYPE_VIEW_ACCESSIBILITY_FOCUSED` вызывается `performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)`. Делегат также сохраняет роль heading у `trendHeading` (и у `appTitle`). Обработаны appTitle, statusTitle, pressureValue, altitudeNormText, updatedAt, trendHeading, trendOneHour, trendThreeHours, statusExplanation, notificationWarning. `statusCard` остаётся не пунктом; тексты, порядок и отсутствие contentDescription не изменились. Двойное касание на строках теперь ничего не делает; вибрацию при переходе по ним даёт приложение, а кнопки по-прежнему используют штатный TalkBack-отклик.
+- UIAutomator на Samsung SM-S926B после установки: все семь строк карточки `clickable=false`, `focusable=false`, прежние компактные границы (карточка `[56,820][1024,1661]`); текст видимый без скрытых описаний. Проверить вибрацию через ADB невозможно, а автоматический свайп не двигает рамку TalkBack; поэтому фактическое ощущение отклика при фокусе должен подтвердить пользователь. Если событие accessibility-фокуса не вызывает haptic на конкретной прошивке, это проявится сразу.
+- Сборка `sign-release.ps1`: 32 теста, 0 ошибок; Android Lint — No issues found. APK: `betas/barometer-бета-38.apk`, versionCode 39, versionName «бета-38», 12 703 778 байт, SHA-256 `857cca63d70e2d0ff3a364ab63b6415df938762f4cba48b7225c3677373506ea`, подпись v3 `CN=DmitriLastuhin`.
+- Установлено `adb install -r` поверх беты 37. Приложение оставлено на главном экране; разрешение «При использовании приложения» сохранено. Вращение, яркость 14, TalkBack, службы доступности и режим геолокации совпали с исходными. Accessibility Scanner не запускался.
+
 ## Бета 37: строки карточки стали активными элементами с повтором
 
 Дата проверки: 26 декабря 2026.
