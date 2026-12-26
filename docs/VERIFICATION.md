@@ -1,5 +1,15 @@
 # Отчёт о проверке «Барометр» 3.2
 
+## Бета 42: история — активные элементы без действия
+
+Дата проверки: 26 декабря 2026.
+
+- История оформлена так же, как главный экран и справка: каждый видимый текстовый блок — активный элемент для TalkBack с ripple и областью не меньше 48dp, но без собственного действия. `HistoryActivity.activateTextBlocks` рекурсивно применяет `Ui.makeActiveText` к `contentRoot`, пропуская `MaterialButton` (кнопка «Назад» сохраняет свой вид и настоящее действие). Заголовки (`historyTitle`, `summaryHeading`, `hourlyHeading`, `dailyHeading`) сохраняют роль heading.
+- Динамические строки тоже активны: `Ui.historyRow` вызывает `Ui.makeActiveText` для каждой строки по часам/дням, `HistoryActivity.addMessage` — для сообщений «данных пока нет». Текст, порядок, видимый вид и отсутствие `OnClickListener`/contentDescription сохранены. Пользовательский haptic-делегат не используется: тактильность обеспечивает TalkBack как у активных элементов.
+- UIAutomator на Samsung SM-S926B в HistoryActivity: `historyTitle`, `historyIntro`, `summaryHeading`, `historySummary`, `hourlyHeading`, `hourlyNote` и видимые строки по часам имеют `clickable=true`, `focusable=true`; `backButton` остаётся обычной кнопкой и работает. Двойное касание текста истории не проверялось. Вибрацию проверить через ADB нельзя — её должен подтвердить пользователь.
+- Сборка `sign-release.ps1`: 32 теста, 0 ошибок; Android Lint — No issues found. APK: `betas/barometer-бета-42.apk`, versionCode 43, versionName «бета-42», 12 707 874 байта, SHA-256 `a73ec0ad2dfcfcf6e5af1dcf83abd78f6f813609039620dd1f40b8a476fbe82b`, подпись v3 `CN=DmitriLastuhin`.
+- Установлено `adb install -r` поверх беты 41. После проверки «Назад» вернуло на главный экран. Разрешение «При использовании приложения» сохранено; вращение, яркость 14, TalkBack, службы доступности и режим геолокации совпали с исходными. Accessibility Scanner не запускался.
+
 ## Бета 41: давление первое, состояние второе
 
 Дата проверки: 26 декабря 2026.

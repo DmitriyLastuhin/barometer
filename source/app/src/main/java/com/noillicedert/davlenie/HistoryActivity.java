@@ -2,6 +2,7 @@ package com.noillicedert.davlenie;
 
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -48,6 +49,24 @@ public final class HistoryActivity extends BaseActivity {
         historySummary = findViewById(R.id.historySummary);
         historyHourly = findViewById(R.id.historyHourly);
         historyDaily = findViewById(R.id.historyDaily);
+        activateTextBlocks(findViewById(R.id.contentRoot));
+    }
+
+    /** Все статические тексты истории — активные элементы без действия. */
+    private void activateTextBlocks(View view) {
+        if (view instanceof MaterialButton) {
+            return;
+        }
+        if (view instanceof TextView) {
+            Ui.makeActiveText((TextView) view);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                activateTextBlocks(group.getChildAt(i));
+            }
+        }
     }
 
     private void markHeadings() {
@@ -204,6 +223,7 @@ public final class HistoryActivity extends BaseActivity {
         tv.setText(text);
         tv.setTextAppearance(R.style.TextAppearance_Davlenie_Body);
         tv.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 12));
+        Ui.makeActiveText(tv);
         parent.addView(tv);
     }
 

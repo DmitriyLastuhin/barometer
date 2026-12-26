@@ -130,6 +130,7 @@ public final class Ui {
         tv.setPadding(0, dp(c, 12), 0, dp(c, 12));
         tv.setMinHeight(dp(c, 48));
         tv.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        makeActiveText(tv);
         return tv;
     }
 
