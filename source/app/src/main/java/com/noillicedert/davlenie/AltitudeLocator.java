@@ -16,9 +16,9 @@ import androidx.core.location.LocationManagerCompat;
 import androidx.core.os.CancellationSignal;
 
 /**
- * Необязательное определение высоты по GPS для сравнения со стандартным
- * давлением. Работает только на переднем плане и только по явному включению
- * в настройках; координаты никуда не сохраняются — только высота.
+ * Необязательное определение высоты над уровнем моря по GPS. Работает только
+ * на переднем плане и только по явному включению в настройках; координаты
+ * никуда не сохраняются — только высота.
  */
 public final class AltitudeLocator {
     private static final long FRESH_MS = 15L * 60L * 1000L;
@@ -88,7 +88,7 @@ public final class AltitudeLocator {
         start(app, lm, provider);
     }
 
-    /** Останавливает запрос при выключении сравнения или потере разрешения. */
+    /** Останавливает запрос при выключении показа высоты или потере разрешения. */
     public static void cancel() {
         if (pending != null) {
             pending.cancel();
@@ -173,7 +173,7 @@ public final class AltitudeLocator {
         } else {
             return false;
         }
-        if (!AltitudeNorm.isPlausibleAltitude(altitude)) {
+        if (!isPlausibleAltitude(altitude)) {
             return false;
         }
         if (location.hasVerticalAccuracy()
@@ -189,5 +189,11 @@ public final class AltitudeLocator {
         }
         Prefs.setAltitude(app, altitude, time);
         return true;
+    }
+
+    private static boolean isPlausibleAltitude(double altitudeMeters) {
+        return Double.isFinite(altitudeMeters)
+                && altitudeMeters >= -500.0
+                && altitudeMeters <= 9000.0;
     }
 }

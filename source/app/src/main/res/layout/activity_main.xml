@@ -94,16 +94,15 @@
                 android:orientation="vertical">
 
                 <!--
-                    Один доступный узел для TalkBack. Его contentDescription
-                    собирается в MainActivity только из текущих данных:
-                    статус, давление, динамика и время обновления.
+                    Для TalkBack карточка разделена на отдельные смысловые
+                    строки: состояние, давление на высоте телефона, высота,
+                    время обновления и динамика. Их можно прослушать по одной.
                 -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/statusCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:screenReaderFocusable="true"
                     app:cardBackgroundColor="?attr/colorSurface"
                     app:cardCornerRadius="20dp"
                     app:cardElevation="0dp"
@@ -120,7 +119,7 @@
                             android:id="@+id/statusTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:importantForAccessibility="no"
+                            android:screenReaderFocusable="true"
                             android:text="@string/status_waiting_title"
                             android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
 
@@ -129,34 +128,30 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
-                            android:importantForAccessibility="no"
                             android:text="@string/status_waiting_value"
                             android:textAppearance="@style/TextAppearance.Davlenie.Pressure" />
+
+                        <TextView
+                            android:id="@+id/altitudeNormText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textAppearance="@style/TextAppearance.Davlenie.Body"
+                            android:visibility="gone" />
 
                         <TextView
                             android:id="@+id/updatedAt"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:importantForAccessibility="no"
                             android:text="@string/status_update_never"
                             android:textAppearance="@style/TextAppearance.Davlenie.Secondary" />
-
-                        <TextView
-                            android:id="@+id/altitudeNormText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:importantForAccessibility="no"
-                            android:textAppearance="@style/TextAppearance.Davlenie.Body"
-                            android:visibility="gone" />
 
                         <TextView
                             android:id="@+id/trendHeading"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="16dp"
-                            android:importantForAccessibility="no"
                             android:text="@string/heading_dynamics"
                             android:textAppearance="@style/TextAppearance.Davlenie.SubsectionTitle" />
 
@@ -165,7 +160,6 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
-                            android:importantForAccessibility="no"
                             android:text="@string/heading_last_hour"
                             android:textAppearance="@style/TextAppearance.Davlenie.Body" />
 
@@ -174,7 +168,6 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:importantForAccessibility="no"
                             android:text="@string/heading_last_three_hours"
                             android:textAppearance="@style/TextAppearance.Davlenie.Body" />
                     </LinearLayout>

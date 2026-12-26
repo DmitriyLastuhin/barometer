@@ -147,7 +147,7 @@ public final class Prefs {
         sp(c).edit().putString(KEY_PRESSURE_UNIT, value.key).apply();
     }
 
-    /** Необязательное сравнение со стандартным давлением для высоты. */
+    /** Необязательный показ высоты над уровнем моря (ключ сохранён прежним). */
     public static boolean isAltitudeNormEnabled(Context c) {
         return sp(c).getBoolean(KEY_ALTITUDE_NORM_ENABLED, true);
     }

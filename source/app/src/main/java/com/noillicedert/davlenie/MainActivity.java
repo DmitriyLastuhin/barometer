@@ -72,6 +72,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private TextView updatedAt;
     private TextView statusExplanation;
     private TextView altitudeNormText;
+    private TextView trendHeading;
     private TextView trendOneHour;
     private TextView trendThreeHours;
     private MaterialButton monitorButton;
@@ -89,17 +90,17 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             }
             AccessibilityManager am = (AccessibilityManager)
                     getSystemService(ACCESSIBILITY_SERVICE);
-            if (!hasSensor || statusCard == null || am == null || !am.isEnabled()) {
+            if (!hasSensor || statusTitle == null || am == null || !am.isEnabled()) {
                 pendingPressureFocus = false;
                 return;
             }
-            if (!statusCard.isShown() || !statusCard.hasWindowFocus()) {
+            if (!statusTitle.isShown() || !statusTitle.hasWindowFocus()) {
                 // Окно ещё не получило фокус. Не сдаёмся: onWindowFocusChanged
                 // запустит эту же попытку, когда экран действительно готов.
                 return;
             }
             pendingPressureFocus = false;
-            statusCard.performAccessibilityAction(
+            statusTitle.performAccessibilityAction(
                     AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
         }
     };
@@ -114,9 +115,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         bindViews();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // Android 14+ умеет запросить начальный accessibility-фокус для
-            // конкретного узла. Тогда TalkBack сразу открывает карточку
-            // давления и не фокусирует сначала кнопку «О приложении».
-            statusCard.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            // конкретного узла. Тогда TalkBack сразу начинает с состояния
+            // давления, а не с кнопки «О приложении».
+            statusTitle.setAccessibilityDelegate(new View.AccessibilityDelegate() {
                 @Override
                 public void onInitializeAccessibilityNodeInfo(View host,
                                                               AccessibilityNodeInfo info) {
@@ -167,6 +168,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         updatedAt = findViewById(R.id.updatedAt);
         statusExplanation = findViewById(R.id.statusExplanation);
         altitudeNormText = findViewById(R.id.altitudeNormText);
+        trendHeading = findViewById(R.id.trendHeading);
         trendOneHour = findViewById(R.id.trendOneHour);
         trendThreeHours = findViewById(R.id.trendThreeHours);
         monitorButton = findViewById(R.id.monitorButton);
@@ -175,6 +177,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         helpButton = findViewById(R.id.helpButton);
         notificationWarning = findViewById(R.id.notificationWarning);
         openNotificationSettingsButton = findViewById(R.id.openNotificationSettingsButton);
+        Ui.markAsAccessibilityHeading(trendHeading);
     }
 
     @Override
@@ -437,9 +440,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         boolean stale = snapshot.hasReading()
                 && snapshot.latestAgeMs(now) > STALE_AFTER_MS;
-        AltitudeStatus altitude = assessAltitude(snapshot);
-        String altitudeLine = altitude == null
-                ? "" : altitude.alertDetail;
+        String altitudeLine = buildAltitudeText();
         if (!snapshot.hasReading()) {
             title = getString(R.string.status_waiting_title);
             explanation = getString(R.string.status_waiting_explanation);
@@ -475,12 +476,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                                 Prefs.getSensitivity(this))
                                 : stored;
                     }
-                } else if (altitude != null && altitude.title != null) {
-                    // Один главный вывод на карточке. Отдельного
-                    // «Существенных изменений нет» рядом с нормой высоты нет.
-                    title = altitude.title;
-                    explanation = "";
-                    altitudeLine = altitude.detail;
                 } else if (!snapshot.hasAnyTrend()) {
                     title = getString(R.string.status_accumulating_title);
                     explanation = getString(R.string.status_accumulating_explanation);
@@ -492,11 +487,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 }
             }
         }
-        if (stale || altitude == null) {
-            altitudeLine = "";
-        }
 
         setTextIfChanged(statusTitle, title);
+        setContentDescriptionIfChanged(statusTitle,
+                getString(R.string.status_description, title));
         setTextIfChanged(pressureValue, pressureText);
         if (!TextUtils.equals(pressureValue.getContentDescription(), pressureDescription)) {
             pressureValue.setContentDescription(pressureDescription);
@@ -521,14 +515,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         setTextIfChanged(trendOneHour, AlertTexts.mainTrendHour(this, snapshot.delta1h));
         setTextIfChanged(trendThreeHours, AlertTexts.mainTrendThreeHours(this, snapshot.delta3h));
 
-        // TalkBack читает всю текущую сводку одним коротким элементом,
-        // без поясняющих абзацев. Пояснение состояния — отдельная строка ниже.
-        String liveDescription = buildLiveDescription(title, updated, snapshot,
-                altitudeLine);
-        if (!TextUtils.equals(statusCard.getContentDescription(), liveDescription)) {
-            statusCard.setContentDescription(liveDescription);
-        }
-
         boolean monitoringOn = Prefs.isMonitoringEnabled(this);
         setTextIfChanged(monitorButton, getText(monitoringOn
                 ? R.string.monitor_button_stop : R.string.monitor_button_start));
@@ -548,88 +534,24 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 notificationsDenied ? View.VISIBLE : View.GONE);
     }
 
-    private String buildLiveDescription(String title, String updated,
-                                        TrendSnapshot snapshot, String altitudeLine) {
-        if (!snapshot.hasReading()) {
-            return getString(R.string.live_waiting_description, title);
-        }
-        StringBuilder text = new StringBuilder();
-        text.append(getString(R.string.live_pressure_prefix,
-                AlertTexts.valueSpoken(this, snapshot.latestHpa)));
-        text.append(' ').append(title);
-        if (!title.endsWith(".")) {
-            text.append('.');
-        }
-        if (!altitudeLine.isEmpty()) {
-            text.append(' ').append(altitudeLine);
-        }
-        text.append(' ').append(AlertTexts.mainTrendHour(this, snapshot.delta1h));
-        text.append(' ').append(AlertTexts.mainTrendThreeHours(this, snapshot.delta3h));
-        text.append(' ').append(updated).append('.');
-        return text.toString();
-    }
-
-    private AltitudeStatus assessAltitude(TrendSnapshot snapshot) {
+    private String buildAltitudeText() {
         if (!Prefs.isAltitudeNormEnabled(this)) {
-            return null;
+            return "";
         }
         if (!AltitudeLocator.hasPreciseLocationPermission(this)) {
-            String message = getString(R.string.altitude_norm_permission_needed);
-            return new AltitudeStatus(null, message, message);
+            return getString(R.string.altitude_norm_permission_needed);
         }
         if (!AltitudeLocator.isLocationEnabled(this)) {
-            String message = getString(R.string.altitude_norm_location_off);
-            return new AltitudeStatus(null, message, message);
-        }
-        if (!snapshot.hasReading()) {
-            if (AltitudeLocator.isPending()) {
-                String message = getString(R.string.altitude_norm_locating);
-                return new AltitudeStatus(null, message, message);
-            }
-            return null;
+            return getString(R.string.altitude_norm_location_off);
         }
         double altitude = Prefs.getAltitudeMeters(this);
         if (Double.isNaN(altitude) || Prefs.getAltitudeTimeMs(this) <= 0L) {
-            String message = AltitudeLocator.isPending()
+            return AltitudeLocator.isPending()
                     ? getString(R.string.altitude_norm_locating)
                     : getString(R.string.altitude_norm_unavailable);
-            return new AltitudeStatus(null, message, message);
         }
-        String altitudeText = String.valueOf(Math.round(altitude));
-        AltitudeNorm.State state = AltitudeNorm.classify(snapshot.latestHpa, altitude);
-        if (state == null) {
-            String message = getString(R.string.altitude_norm_unavailable);
-            return new AltitudeStatus(null, message, message);
-        }
-        String basis = getString(R.string.altitude_basis_line, altitudeText);
-        if (state == AltitudeNorm.State.NORMAL) {
-            return new AltitudeStatus(
-                    getString(R.string.altitude_verdict_in_range),
-                    basis,
-                    getString(R.string.altitude_relation_in_range, altitudeText));
-        }
-        String deviation = AlertTexts.sentenceValue(this,
-                Math.abs(snapshot.latestHpa - AltitudeNorm.standardHpa(altitude)));
-        int verdictRes = state == AltitudeNorm.State.ABOVE
-                ? R.string.altitude_verdict_above : R.string.altitude_verdict_below;
-        int relationRes = state == AltitudeNorm.State.ABOVE
-                ? R.string.altitude_relation_above : R.string.altitude_relation_below;
-        return new AltitudeStatus(
-                getString(verdictRes, deviation),
-                basis,
-                getString(relationRes, altitudeText, deviation));
-    }
-
-    private static final class AltitudeStatus {
-        final String title;
-        final String detail;
-        final String alertDetail;
-
-        AltitudeStatus(String title, String detail, String alertDetail) {
-            this.title = title;
-            this.detail = detail;
-            this.alertDetail = alertDetail;
-        }
+        return getString(R.string.altitude_basis_line,
+                String.valueOf(Math.round(altitude)));
     }
 
     private static void setTextIfChanged(TextView view, CharSequence value) {
