@@ -495,17 +495,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         if (stale || altitude == null) {
             altitudeLine = "";
         }
-        double displayedHpa = snapshot.hasReading() ? snapshot.latestHpa : Double.NaN;
-        boolean seaLevel = snapshot.hasReading() && !stale
-                && altitude != null && !Double.isNaN(altitude.seaLevelHpa);
-        if (seaLevel) {
-            displayedHpa = altitude.seaLevelHpa;
-            pressureText = AlertTexts.valueWithUnit(this, displayedHpa);
-            PressureUnit unit = Prefs.getPressureUnit(this);
-            pressureDescription = getString(R.string.pressure_description_sea_level,
-                    AlertTexts.formatNumber(this, unit.fromHpa(displayedHpa)),
-                    getString(unit.spokenLabelRes));
-        }
 
         setTextIfChanged(statusTitle, title);
         setTextIfChanged(pressureValue, pressureText);
@@ -535,7 +524,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         // TalkBack читает всю текущую сводку одним коротким элементом,
         // без поясняющих абзацев. Пояснение состояния — отдельная строка ниже.
         String liveDescription = buildLiveDescription(title, updated, snapshot,
-                altitudeLine, displayedHpa);
+                altitudeLine);
         if (!TextUtils.equals(statusCard.getContentDescription(), liveDescription)) {
             statusCard.setContentDescription(liveDescription);
         }
@@ -560,14 +549,13 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     }
 
     private String buildLiveDescription(String title, String updated,
-                                        TrendSnapshot snapshot, String altitudeLine,
-                                        double displayedHpa) {
+                                        TrendSnapshot snapshot, String altitudeLine) {
         if (!snapshot.hasReading()) {
             return getString(R.string.live_waiting_description, title);
         }
         StringBuilder text = new StringBuilder();
         text.append(getString(R.string.live_pressure_prefix,
-                AlertTexts.valueSpoken(this, displayedHpa)));
+                AlertTexts.valueSpoken(this, snapshot.latestHpa)));
         text.append(' ').append(title);
         if (!title.endsWith(".")) {
             text.append('.');
@@ -587,16 +575,16 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         }
         if (!AltitudeLocator.hasPreciseLocationPermission(this)) {
             String message = getString(R.string.altitude_norm_permission_needed);
-            return new AltitudeStatus(null, message, message, Double.NaN);
+            return new AltitudeStatus(null, message, message);
         }
         if (!AltitudeLocator.isLocationEnabled(this)) {
             String message = getString(R.string.altitude_norm_location_off);
-            return new AltitudeStatus(null, message, message, Double.NaN);
+            return new AltitudeStatus(null, message, message);
         }
         if (!snapshot.hasReading()) {
             if (AltitudeLocator.isPending()) {
                 String message = getString(R.string.altitude_norm_locating);
-                return new AltitudeStatus(null, message, message, Double.NaN);
+                return new AltitudeStatus(null, message, message);
             }
             return null;
         }
@@ -605,25 +593,23 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             String message = AltitudeLocator.isPending()
                     ? getString(R.string.altitude_norm_locating)
                     : getString(R.string.altitude_norm_unavailable);
-            return new AltitudeStatus(null, message, message, Double.NaN);
+            return new AltitudeStatus(null, message, message);
         }
         String altitudeText = String.valueOf(Math.round(altitude));
-        double seaLevelHpa = AltitudeNorm.seaLevelHpa(snapshot.latestHpa, altitude);
-        AltitudeNorm.State state = AltitudeNorm.classifySeaLevel(seaLevelHpa);
+        AltitudeNorm.State state = AltitudeNorm.classify(snapshot.latestHpa, altitude);
         if (state == null) {
             String message = getString(R.string.altitude_norm_unavailable);
-            return new AltitudeStatus(null, message, message, Double.NaN);
+            return new AltitudeStatus(null, message, message);
         }
         String basis = getString(R.string.altitude_basis_line, altitudeText);
         if (state == AltitudeNorm.State.NORMAL) {
             return new AltitudeStatus(
                     getString(R.string.altitude_verdict_in_range),
                     basis,
-                    getString(R.string.altitude_relation_in_range, altitudeText),
-                    seaLevelHpa);
+                    getString(R.string.altitude_relation_in_range, altitudeText));
         }
         String deviation = AlertTexts.sentenceValue(this,
-                Math.abs(seaLevelHpa - AltitudeNorm.STANDARD_SEA_LEVEL_HPA));
+                Math.abs(snapshot.latestHpa - AltitudeNorm.standardHpa(altitude)));
         int verdictRes = state == AltitudeNorm.State.ABOVE
                 ? R.string.altitude_verdict_above : R.string.altitude_verdict_below;
         int relationRes = state == AltitudeNorm.State.ABOVE
@@ -631,21 +617,18 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         return new AltitudeStatus(
                 getString(verdictRes, deviation),
                 basis,
-                getString(relationRes, altitudeText, deviation),
-                seaLevelHpa);
+                getString(relationRes, altitudeText, deviation));
     }
 
     private static final class AltitudeStatus {
         final String title;
         final String detail;
         final String alertDetail;
-        final double seaLevelHpa;
 
-        AltitudeStatus(String title, String detail, String alertDetail, double seaLevelHpa) {
+        AltitudeStatus(String title, String detail, String alertDetail) {
             this.title = title;
             this.detail = detail;
             this.alertDetail = alertDetail;
-            this.seaLevelHpa = seaLevelHpa;
         }
     }
 
