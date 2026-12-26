@@ -1,5 +1,15 @@
 # Отчёт о проверке «Барометр» 3.2
 
+## Бета 25: кликабельные ссылки в «О приложении»
+
+Дата проверки: 26 декабря 2026.
+
+- Добавлен `Links.makeClickable(TextView)`: находит в тексте веб-адреса `https?://…`, не включает в ссылку завершающую пунктуацию, ставит `URLSpan` и включает `LinkMovementMethod` и `setLinksClickable(true)`. Обработаны все текстовые блоки экрана «О приложении» и отдельный `copyrightText`; если ссылок в тексте нет, поведение `TextView` не меняется.
+- В исходных текстах «О приложении» сейчас один веб-адрес — `https://github.com/DmitriyLastuhin/barometer`. Ссылка подчёркнута и окрашена через `android:textColorLink`: в обычной теме цвет `primary`, в высококонтрастной — `hc_primary`.
+- Сборка `sign-release.ps1`: **32 теста**, 0 ошибок и пропусков; Android Lint — 0 ошибок, 1 прежнее намеренное предупреждение `AccessibilityFocus`. Итоговый APK: `betas/barometer-бета-25.apk`, versionCode 26, versionName «бета-25», 12 691 490 байт, SHA-256 `218271fb40542e8cac2a6c4e4fc912a22ca86e2c5272bcfa1b1447f8564be439`, подпись v3 `CN=DmitriLastuhin`.
+- Установлено `adb install -r` поверх беты 24 с сохранением данных. Холодный запуск `am start -W`: `TotalTime 124` мс. С включённым TalkBack открыт «О приложении», прокруткой найден `copyrightText`: на снимке экрана адрес GitHub зелёный и подчёркнутый. Двойное касание по ссылке открыло Яндекс.Браузер с `ACTION_VIEW dat=https://github.com/DmitriyLastuhin/barometer`; возврат вернул на экран «О приложении». Затем приложение оставлено на нём.
+- После проверки `accelerometer_rotation=0`, `user_rotation=0`, `mUserRotationMode=USER_ROTATION_LOCKED`, яркость 14, TalkBack и список служб доступности совпали с исходными. Accessibility Scanner не запускался.
+
 ## Бета 24: обновлены библиотеки и ресурсы
 
 Дата проверки: 26 декабря 2026.

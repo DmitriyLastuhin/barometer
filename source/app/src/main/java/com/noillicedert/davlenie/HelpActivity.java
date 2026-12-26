@@ -69,10 +69,13 @@ public final class HelpActivity extends BaseActivity {
             TextView body = new TextView(this);
             body.setText(buildBody(i));
             body.setTextAppearance(R.style.TextAppearance_Davlenie_Body);
+            Links.makeClickable(body);
             sections.addView(body, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));
         }
+
+        Links.makeClickable(findViewById(R.id.copyrightText));
     }
 
     private CharSequence buildBody(int index) {
