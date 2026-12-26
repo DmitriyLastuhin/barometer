@@ -15,7 +15,7 @@
         android:paddingStart="20dp"
         android:paddingTop="16dp"
         android:paddingEnd="20dp"
-        android:paddingBottom="32dp">
+        android:paddingBottom="24dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/backButton"
@@ -34,19 +34,31 @@
             android:textAppearance="@style/TextAppearance.Davlenie.ScreenTitle" />
 
         <TextView
-            android:id="@+id/unitsHeading"
+            android:id="@+id/accessibilityHeading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="16dp"
             android:accessibilityHeading="true"
-            android:text="@string/section_units"
+            android:text="@string/section_screen_accessibility"
             android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/lowVisionSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/low_vision_switch"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="18sp" />
 
         <RadioGroup
             android:id="@+id/unitGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="8dp"
             android:orientation="vertical">
 
             <RadioButton
@@ -72,11 +84,23 @@
                 android:textSize="18sp" />
         </RadioGroup>
 
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/altitudeNormSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="56dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/altitude_norm_switch"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="18sp" />
+
         <TextView
             android:id="@+id/notificationsHeading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="16dp"
             android:accessibilityHeading="true"
             android:text="@string/section_notifications"
             android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
@@ -85,7 +109,7 @@
             android:id="@+id/soundSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:minHeight="56dp"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
@@ -119,7 +143,7 @@
             android:id="@+id/sensitivityHeading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:accessibilityHeading="true"
             android:text="@string/sensitivity_heading"
             android:textAppearance="@style/TextAppearance.Davlenie.SubsectionTitle" />
@@ -170,7 +194,7 @@
             style="@style/Widget.Davlenie.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:text="@string/test_notification_button" />
 
         <com.google.android.material.button.MaterialButton
@@ -178,74 +202,32 @@
             style="@style/Widget.Davlenie.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:text="@string/notification_system_button" />
-
-        <TextView
-            android:id="@+id/accessibilityHeading"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:accessibilityHeading="true"
-            android:text="@string/section_accessibility"
-            android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/lowVisionSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:minHeight="56dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:text="@string/low_vision_switch"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/dataHeading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="16dp"
             android:accessibilityHeading="true"
-            android:text="@string/section_data"
+            android:text="@string/section_data_app"
             android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/altitudeNormSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:minHeight="56dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:text="@string/altitude_norm_switch"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="18sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/clearHistoryButton"
             style="@style/Widget.Davlenie.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:text="@string/clear_history_button" />
-
-        <TextView
-            android:id="@+id/backgroundHeading"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:accessibilityHeading="true"
-            android:text="@string/section_background"
-            android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/openAppSettingsButton"
             style="@style/Widget.Davlenie.Button.Outlined"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="8dp"
             android:text="@string/open_app_settings_button" />
     </LinearLayout>
 </ScrollView>

@@ -72,12 +72,10 @@ public final class SettingsActivity extends BaseActivity {
     private void bindSectionHeadings() {
         int[] ids = {
                 R.id.settingsTitle,
-                R.id.unitsHeading,
                 R.id.notificationsHeading,
                 R.id.sensitivityHeading,
                 R.id.accessibilityHeading,
-                R.id.dataHeading,
-                R.id.backgroundHeading
+                R.id.dataHeading
         };
         for (int id : ids) {
             Ui.markAsAccessibilityHeading(findViewById(id));

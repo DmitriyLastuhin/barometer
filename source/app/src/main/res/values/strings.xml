@@ -127,6 +127,8 @@
     <string name="unit_mmhg_option">Миллиметры ртутного столба (мм рт. ст.)</string>
     <string name="unit_hpa_option">Стандартные паскали — гектопаскали (гПа)</string>
     <string name="section_notifications">Уведомления</string>
+    <string name="section_screen_accessibility">Экран и доступность</string>
+    <string name="section_data_app">Данные и приложение</string>
     <string name="sound_switch">Звук при критичных изменениях</string>
     <string name="sound_switch_desc">При резком падении или росте давления прозвучит сигнал. Системные громкость и режим «Не беспокоить» соблюдаются.</string>
     <string name="watch_switch">Предварительные уведомления</string>
@@ -148,11 +150,9 @@
     <string name="low_vision_note">TalkBack и системный размер шрифта продолжают работать.</string>
 
     <string name="section_reliability">Надёжность фоновых уведомлений</string>
-    <string name="reliability_text">В фоне давление проверяется примерно раз в 15 минут, поэтому предупреждение может прийти с задержкой. Android может задерживать фоновые проверки для экономии батареи. Если предупреждения не приходят при выключенном экране, разрешите приложению неограниченную работу в фоне. На Samsung это «Батарея» → «Неограничено». Открыть системную карточку приложения можно в «Настройках» → «Фоновая работа».</string>
+    <string name="reliability_text">В фоне давление проверяется примерно раз в 15 минут, поэтому предупреждение может прийти с задержкой. Android может задерживать фоновые проверки для экономии батареи. Если предупреждения не приходят при выключенном экране, разрешите приложению неограниченную работу в фоне. На Samsung это «Батарея» → «Неограничено». Открыть системную карточку приложения можно в «Настройках» → «Данные и приложение».</string>
     <string name="open_app_settings_button">Открыть системные настройки приложения</string>
 
-    <string name="section_data">Данные</string>
-    <string name="section_background">Фоновая работа</string>
     <string name="clear_history_button">Очистить историю наблюдений</string>
     <string name="clear_history_title">Очистить историю?</string>
     <string name="clear_history_message">Все сохранённые показания давления будут удалены с телефона. Наблюдение, если оно включено, продолжится.</string>
