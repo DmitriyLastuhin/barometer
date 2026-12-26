@@ -3,6 +3,9 @@
 Здесь перечислены только релизы. Бета-сборки в этот список не попадают; их
 нумерация и история — в [VERSIONS.md](VERSIONS.md).
 
+- **Релиз 2** — [Барометр 3.3](https://github.com/DmitriyLastuhin/barometer/releases/tag/v3.3),
+  `versionCode` 51, тег `release-2`. Собран из проверенной беты 50. Вложения
+  `version.json` и `barometer-update.apk` опубликованы для автообновления.
 - **Релиз 1** — [Барометр 3.2](https://github.com/DmitriyLastuhin/barometer/releases/tag/v3.2),
   `versionCode` 23, тег `release-1`. Авторство и лицензия GPL-3.0-only.
 

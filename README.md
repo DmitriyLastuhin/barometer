@@ -1,10 +1,10 @@
 # Барометр
 
-Android-приложение для людей, которым важно вовремя замечать изменения атмосферного давления. Версия 3.2. Интерфейс рассчитан на работу с TalkBack, есть отдельный высококонтрастный режим для слабовидящих.
+Android-приложение для людей, которым важно вовремя замечать изменения атмосферного давления. Версия 3.3. Интерфейс рассчитан на работу с TalkBack, есть отдельный высококонтрастный режим для слабовидящих.
 
-Исходный код: [github.com/DmitriyLastuhin/barometer](https://github.com/DmitriyLastuhin/barometer). Скачать готовый APK: [Барометр 3.2](https://github.com/DmitriyLastuhin/barometer/releases/latest).
+Исходный код: [github.com/DmitriyLastuhin/barometer](https://github.com/DmitriyLastuhin/barometer). Скачать готовый APK: [Барометр 3.3](https://github.com/DmitriyLastuhin/barometer/releases/latest).
 
-Разработка ведётся в ветке `beta`, релизы выпускаются из `release`; `main` — технический алиас `release`. Версия 3.2 (`versionCode` 23) — **релиз 1**; все предыдущие сборки 1.0–3.1 — **беты 1–22**. Полная таблица — в [docs/VERSIONS.md](docs/VERSIONS.md), правила веток — в [docs/BRANCHES.md](docs/BRANCHES.md), список релизов — в [docs/RELEASES.md](docs/RELEASES.md).
+Разработка ведётся в ветке `beta`, релизы выпускаются из `release`; `main` — технический алиас `release`. Версия 3.3 (`versionCode` 51) — **релиз 2**, собранный из проверенной беты 50; ей предшествовал релиз 1 (3.2, `versionCode` 23). Полная таблица — в [docs/VERSIONS.md](docs/VERSIONS.md), правила веток — в [docs/BRANCHES.md](docs/BRANCHES.md), список релизов — в [docs/RELEASES.md](docs/RELEASES.md).
 
 ## Главное
 
@@ -79,7 +79,7 @@ Android может ограничивать фоновую работу. Есл�
 
 Ручная кнопка **«Проверить обновления»** находится внизу экрана «О приложении» и доступна TalkBack. Она показывает короткие сообщения: «Проверяю обновления…», «Скачиваю обновление…», «Обновлений нет», «Обновление подписано другим ключом» или сообщение о сетевой ошибке. Автоматическая проверка молчаливая: при отсутствии сети или обновления она ничего не показывает.
 
-Обновления не проверяются в фоне по расписанию. Пока в последнем GitHub Release нет `version.json` и `barometer-update.apk`, опубликованное приложение 3.2 обновляться по этой схеме ещё не может. Подготовить вложения для будущего выпуска можно командой из раздела «Сборка» ниже; она ничего не публикует.
+Обновления не проверяются в фоне по расписанию. В релизе 2 (3.3) вложения `version.json` и `barometer-update.apk` уже опубликованы в GitHub Release, поэтому начиная с него обновление по этой схеме работает. Установленная ранее 3.2 тоже увидит новый `version.json`: она проверяет тот же постоянный адрес `releases/latest/download/version.json`, а `versionCode` 51 больше 23. Подготовить вложения для следующего выпуска можно командой из раздела «Сборка» ниже; она ничего не публикует.
 
 ## Первый запуск и основные экраны
 
@@ -182,24 +182,24 @@ Copyright © 2026 DmitriyLastuhin.
 .\gradlew.bat :app:testDebugUnitTest :app:assembleRelease :app:lintRelease
 ```
 
-Итоговый подписанный APK лежит в [`dist/barometer-3.2.apk`](dist/barometer-3.2.apk) и приложен к [GitHub Releases](https://github.com/DmitriyLastuhin/barometer/releases/latest). Он подписан ключом пользователя `dmitriylastuhin` через APK Signature Scheme v3 с цепочкой ротации от старого ключа `davlenie`. Ключи, `keystore.properties` и файл цепочки в репозиторий не входят. Сборка из исходного кода без этих файлов подписывается отладочным ключом и не предназначена для обновления уже установленного приложения.
+Итоговый подписанный APK лежит в [`dist/barometer-3.3.apk`](dist/barometer-3.3.apk) и приложен к [GitHub Releases](https://github.com/DmitriyLastuhin/barometer/releases/latest). Он подписан ключом пользователя `dmitriylastuhin` через APK Signature Scheme v3 с цепочкой ротации от старого ключа `davlenie`. Ключи, `keystore.properties` и файл цепочки в репозиторий не входят. Сборка из исходного кода без этих файлов подписывается отладочным ключом и не предназначена для обновления уже установленного приложения.
 
-Бета-сборки сохраняются локально в `betas/` с латинскими именами файлов: `barometer-beta-43.apk`. Внутреннее `versionName` при этом остаётся русским — «бета-43»; `sign-release.ps1` транслитерирует только префикс имени файла (`бета-` → `beta-`). Это избавляет командную строку, ссылки и инструменты от кириллицы в путях.
+Бета-сборки сохраняются локально в `betas/` с латинскими именами файлов: `barometer-beta-50.apk`. Внутреннее `versionName` при этом остаётся русским — «бета-50»; `sign-release.ps1` транслитерирует только префикс имени файла (`бета-` → `beta-`). Это избавляет командную строку, ссылки и инструменты от кириллицы в путях.
 
-SHA-256 готового файла: `4b267242815c39d6da339f3dd8d73b46f4dbb318e35a149ab9f14c5a36ce05f1` (он же записан в `dist/SHA256SUMS.txt`). Подпись — APK Signature Scheme v3 с ротацией: итоговый сертификат `CN=DmitriLastuhin`, в цепочке также старый сертификат `CN=Davlenie`.
+SHA-256 готового файла: `6220a7c6e042a48bde404259e90b5a2524dcf8563b0e0c08957adbd7411b3c23` (он же записан в `dist/SHA256SUMS.txt`). Подпись — APK Signature Scheme v3 с ротацией: итоговый сертификат `CN=DmitriLastuhin`, в цепочке также старый сертификат `CN=Davlenie`.
 
 Установка на подключённый телефон:
 
 ```powershell
-adb install -r .\dist\barometer-3.2.apk
+adb install -r .\dist\barometer-3.3.apk
 ```
 
-### Вложения для будущего автообновления
+### Вложения для автообновления
 
 Перед выпуском, в котором должно работать автообновление, подготовьте вложения из итогового подписанного APK:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\prepare-update.ps1 -Apk .\betas\barometer-beta-43.apk -AllowBeta
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\prepare-update.ps1 -Apk .\betas\barometer-beta-50.apk -AllowBeta
 ```
 
 Для публичного релиза используйте его APK без `-AllowBeta`: скрипт откажется готовить файлы для беты. Он проверит подпись сертификатом пользователя, создаст в `dist/update/` файлы `barometer-update.apk` и `version.json` с SHA-256, размером, `versionCode`, `versionName` и постоянной HTTPS-ссылкой GitHub. **Скрипт ничего не публикует.** Эти два файла нужно приложить к тому GitHub Release, который должен стать `latest`; без них последующий «Барометр» не найдёт обновление. Сами подготовленные вложения не коммитятся (`dist/update/` в `.gitignore`), публикация релиза выполняется только по прямому указанию пользователя.
