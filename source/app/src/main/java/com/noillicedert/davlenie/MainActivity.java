@@ -1,6 +1,7 @@
 package com.noillicedert.davlenie;
 
 import android.Manifest;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.hardware.Sensor;
@@ -24,6 +25,14 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Главный экран: текущее давление, тенденция и управление наблюдением. */
 public final class MainActivity extends BaseActivity implements SensorEventListener {
@@ -55,6 +64,8 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private boolean notificationPermissionRequestInFlight;
     private boolean altitudePermissionPromptShowing;
     private AlertState lastCardState;
+    private final ExecutorService summaryExecutor = Executors.newSingleThreadExecutor();
+    private volatile int summaryGeneration;
 
     private View mainContent;
     private View topBar;
@@ -69,6 +80,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private TextView trendHeading;
     private TextView trendOneHour;
     private TextView trendThreeHours;
+    private TextView daySummaryRange;
+    private TextView daySummaryChange;
+    private TextView lastChange;
     private MaterialButton monitorButton;
     private MaterialButton historyButton;
     private MaterialButton settingsButton;
@@ -129,6 +143,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         trendHeading = findViewById(R.id.trendHeading);
         trendOneHour = findViewById(R.id.trendOneHour);
         trendThreeHours = findViewById(R.id.trendThreeHours);
+        daySummaryRange = findViewById(R.id.daySummaryRange);
+        daySummaryChange = findViewById(R.id.daySummaryChange);
+        lastChange = findViewById(R.id.lastChange);
         monitorButton = findViewById(R.id.monitorButton);
         historyButton = findViewById(R.id.historyButton);
         settingsButton = findViewById(R.id.settingsButton);
@@ -143,6 +160,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         makeActiveRow(trendHeading);
         makeActiveRow(trendOneHour);
         makeActiveRow(trendThreeHours);
+        makeActiveRow(daySummaryRange);
+        makeActiveRow(daySummaryChange);
+        makeActiveRow(lastChange);
         makeActiveRow(statusExplanation);
         makeActiveRow(notificationWarning);
     }
@@ -184,6 +204,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         if (Prefs.sawOnboarding(this)) {
             maybeAskAltitudeNormPermission();
         }
+        requestSummaryRefresh();
     }
 
     @Override
@@ -199,6 +220,8 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(ticker);
+        summaryGeneration++;
+        summaryExecutor.shutdownNow();
         super.onDestroy();
     }
 
@@ -381,6 +404,113 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         startActivity(i);
     }
 
+    /**
+     * Читает историю за неделю в фоновом потоке и обновляет сводку за сутки и
+     * последнее заметное изменение. Запросы нумеруются: устаревший результат
+     * (например, после смены единиц или настроек) не должен попасть на экран.
+     */
+    private void requestSummaryRefresh() {
+        final int generation = ++summaryGeneration;
+        final long now = System.currentTimeMillis();
+        final Context app = getApplicationContext();
+        summaryExecutor.execute(() -> {
+            if (generation != summaryGeneration) {
+                return;
+            }
+            List<Sample> samples = PressureDb.get(app).loadSince(
+                    now - PressureEngine.DB_RETENTION_MS);
+            DaySummary day = DaySummary.compute(samples, now);
+            LastNotableChange change = LastNotableChange.find(samples,
+                    Prefs.getSegmentStart(app), now, Prefs.getSensitivity(app));
+            boolean hasSamples = !samples.isEmpty();
+            if (generation != summaryGeneration) {
+                return;
+            }
+            runOnUiThread(() -> {
+                if (generation != summaryGeneration || isDestroyed()) {
+                    return;
+                }
+                applySummary(day, change, hasSamples, now);
+            });
+        });
+    }
+
+    private void applySummary(DaySummary day, LastNotableChange change,
+                              boolean hasSamples, long now) {
+        if (day == null) {
+            setVisibilityIfChanged(daySummaryRange, View.GONE);
+            setVisibilityIfChanged(daySummaryChange, View.GONE);
+        } else {
+            String range;
+            if (day.count == 1) {
+                range = getString(R.string.daily_summary_single,
+                        AlertTexts.valueWithUnit(this, day.minHpa),
+                        whenText(day.minAtMs, now, false));
+            } else {
+                range = getString(R.string.daily_summary_range,
+                        AlertTexts.valueWithUnit(this, day.minHpa),
+                        whenText(day.minAtMs, now, false),
+                        AlertTexts.valueWithUnit(this, day.maxHpa),
+                        whenText(day.maxAtMs, now, false));
+            }
+            String changeText = getString(R.string.history_summary_change,
+                    AlertTexts.sentenceDelta(this, day.changeHpa()));
+            setTextIfChanged(daySummaryRange, range);
+            setTextIfChanged(daySummaryChange, changeText);
+            setVisibilityIfChanged(daySummaryRange, View.VISIBLE);
+            setVisibilityIfChanged(daySummaryChange, View.VISIBLE);
+        }
+
+        if (!hasSamples) {
+            setVisibilityIfChanged(lastChange, View.GONE);
+        } else if (change == null) {
+            setTextIfChanged(lastChange, getString(R.string.last_change_none));
+            setVisibilityIfChanged(lastChange, View.VISIBLE);
+        } else {
+            PressureUnit unit = Prefs.getPressureUnit(this);
+            String amount = AlertTexts.formatNumber(this,
+                    unit.fromHpa(Math.abs(change.deltaHpa)))
+                    + " " + getString(unit.shortLabelRes);
+            int template = change.deltaHpa < 0.0
+                    ? R.string.last_change_fall : R.string.last_change_rise;
+            String window = getString(change.windowHours == 1
+                    ? R.string.window_hour : R.string.window_three_hours);
+            String text = getString(template,
+                    whenText(change.detectedAtMs, now, true), amount) + " " + window + ".";
+            setTextIfChanged(lastChange, text);
+            setVisibilityIfChanged(lastChange, View.VISIBLE);
+        }
+    }
+
+    /**
+     * Метка времени для строк главного экрана. «в 04:10» — для сегодняшних
+     * моментов в сводке; «сегодня в 04:10» — для события. Вчера и более
+     * ранние дни называются явно.
+     */
+    private String whenText(long timestampMs, long nowMs, boolean nameToday) {
+        Calendar now = Calendar.getInstance();
+        now.setTimeInMillis(nowMs);
+        Calendar then = Calendar.getInstance();
+        then.setTimeInMillis(timestampMs);
+        String time = Ui.formatTime(timestampMs);
+        if (sameDay(now, then)) {
+            return getString(nameToday ? R.string.when_today : R.string.when_today_short, time);
+        }
+        Calendar yesterday = (Calendar) now.clone();
+        yesterday.add(Calendar.DAY_OF_YEAR, -1);
+        if (sameDay(yesterday, then)) {
+            return getString(R.string.when_yesterday, time);
+        }
+        String date = new SimpleDateFormat("d MMMM", Locale.forLanguageTag("ru-RU"))
+                .format(new Date(timestampMs));
+        return getString(R.string.when_date, date, time);
+    }
+
+    private static boolean sameDay(Calendar a, Calendar b) {
+        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR)
+                && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
+    }
+
     private void refreshUi() {
         if (!hasSensor || engine == null) {
             return;
@@ -528,11 +658,14 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         }
         float value = event.values[0];
         if (Float.isFinite(value)) {
-            engine.acceptReading(value, System.currentTimeMillis());
+            boolean accepted = engine.acceptReading(value, System.currentTimeMillis());
             // Не ждём следующего тика: отклик датчика сразу обновляет карточку.
             // Это происходит и тогда, когда запись пропущена как слишком частая:
             // сам датчик при этом ответил, и сообщение об отказе не нужно.
             refreshUi();
+            if (accepted) {
+                requestSummaryRefresh();
+            }
         }
     }
 

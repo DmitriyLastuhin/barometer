@@ -177,6 +177,33 @@
                             android:screenReaderFocusable="true"
                             android:text="@string/heading_last_three_hours"
                             android:textAppearance="@style/TextAppearance.Davlenie.Body" />
+
+                        <TextView
+                            android:id="@+id/daySummaryRange"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:screenReaderFocusable="true"
+                            android:textAppearance="@style/TextAppearance.Davlenie.Body"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/daySummaryChange"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:screenReaderFocusable="true"
+                            android:textAppearance="@style/TextAppearance.Davlenie.Body"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/lastChange"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:screenReaderFocusable="true"
+                            android:textAppearance="@style/TextAppearance.Davlenie.Body"
+                            android:visibility="gone" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

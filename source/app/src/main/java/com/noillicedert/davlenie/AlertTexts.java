@@ -130,8 +130,8 @@ public final class AlertTexts {
      * Выбирает окно, которое сильнее всего превышает порог для данного состояния.
      * Для резкой тревоги сравниваем с критическими порогами, для заметной — с watch.
      */
-    private static WindowDelta bestWindow(TrendSnapshot snapshot, AlertState state,
-                                          Sensitivity sensitivity) {
+    public static WindowDelta bestWindow(TrendSnapshot snapshot, AlertState state,
+                                         Sensitivity sensitivity) {
         int dir = state.direction;
         boolean critical = state.isCritical();
         double bestRatio = 0.0;
