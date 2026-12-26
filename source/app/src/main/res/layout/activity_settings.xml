@@ -211,6 +211,18 @@
             android:text="@string/section_data"
             android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
 
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/altitudeNormSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:minHeight="56dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/altitude_norm_switch"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="18sp" />
+
         <com.google.android.material.button.MaterialButton
             android:id="@+id/clearHistoryButton"
             style="@style/Widget.Davlenie.Button.Outlined"

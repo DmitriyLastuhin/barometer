@@ -67,6 +67,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private TextView pressureValue;
     private TextView updatedAt;
     private TextView statusExplanation;
+    private TextView altitudeNormText;
     private TextView trendOneHour;
     private TextView trendThreeHours;
     private MaterialButton monitorButton;
@@ -161,6 +162,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         pressureValue = findViewById(R.id.pressureValue);
         updatedAt = findViewById(R.id.updatedAt);
         statusExplanation = findViewById(R.id.statusExplanation);
+        altitudeNormText = findViewById(R.id.altitudeNormText);
         trendOneHour = findViewById(R.id.trendOneHour);
         trendThreeHours = findViewById(R.id.trendThreeHours);
         monitorButton = findViewById(R.id.monitorButton);
@@ -183,6 +185,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 sensorRegistered = sensorManager.registerListener(this, pressureSensor,
                         (int) SENSOR_PERIOD_US, 0, handler);
             }
+            AltitudeLocator.refreshIfNeeded(this);
             if (pendingEnableAfterPermission
                     && MonitorController.hasNotificationPermission(this)) {
                 pendingEnableAfterPermission = false;
@@ -346,6 +349,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         boolean stale = snapshot.hasReading()
                 && snapshot.latestAgeMs(now) > STALE_AFTER_MS;
+        String altitudeLine = buildAltitudeNormText(snapshot);
         if (!snapshot.hasReading()) {
             title = getString(R.string.status_waiting_title);
             explanation = getString(R.string.status_waiting_explanation);
@@ -399,6 +403,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             pressureValue.setContentDescription(pressureDescription);
         }
         setTextIfChanged(updatedAt, updated);
+        setTextIfChanged(altitudeNormText, altitudeLine);
+        setVisibilityIfChanged(altitudeNormText,
+                altitudeLine.isEmpty() ? View.GONE : View.VISIBLE);
         setTextIfChanged(statusExplanation, explanation);
         setVisibilityIfChanged(statusExplanation, explanation.isEmpty() ? View.GONE : View.VISIBLE);
         // Не трогаем оформление и не шлём accessibility-события каждые 5 секунд,
@@ -417,7 +424,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         // TalkBack читает всю текущую сводку одним коротким элементом,
         // без поясняющих абзацев. Пояснение состояния — отдельная строка ниже.
-        String liveDescription = buildLiveDescription(title, updated, snapshot);
+        String liveDescription = buildLiveDescription(title, updated, snapshot, altitudeLine);
         if (!TextUtils.equals(statusCard.getContentDescription(), liveDescription)) {
             statusCard.setContentDescription(liveDescription);
         }
@@ -442,7 +449,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     }
 
     private String buildLiveDescription(String title, String updated,
-                                        TrendSnapshot snapshot) {
+                                        TrendSnapshot snapshot, String altitudeLine) {
         if (!snapshot.hasReading()) {
             return getString(R.string.live_waiting_description, title);
         }
@@ -450,10 +457,50 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         text.append(getString(R.string.live_pressure_prefix,
                 AlertTexts.valueSpoken(this, snapshot.latestHpa)));
         text.append(' ').append(title).append('.');
+        if (!altitudeLine.isEmpty()) {
+            text.append(' ').append(altitudeLine);
+        }
         text.append(' ').append(AlertTexts.mainTrendHour(this, snapshot.delta1h));
         text.append(' ').append(AlertTexts.mainTrendThreeHours(this, snapshot.delta3h));
         text.append(' ').append(updated).append('.');
         return text.toString();
+    }
+
+    private String buildAltitudeNormText(TrendSnapshot snapshot) {
+        if (!Prefs.isAltitudeNormEnabled(this)) {
+            return "";
+        }
+        if (!AltitudeLocator.hasPreciseLocationPermission(this)) {
+            return getString(R.string.altitude_norm_permission_needed);
+        }
+        if (!AltitudeLocator.isLocationEnabled(this)) {
+            return getString(R.string.altitude_norm_location_off);
+        }
+        if (!snapshot.hasReading()) {
+            return AltitudeLocator.isPending()
+                    ? getString(R.string.altitude_norm_locating)
+                    : "";
+        }
+        double altitude = Prefs.getAltitudeMeters(this);
+        if (Double.isNaN(altitude) || Prefs.getAltitudeTimeMs(this) <= 0L) {
+            return AltitudeLocator.isPending()
+                    ? getString(R.string.altitude_norm_locating)
+                    : getString(R.string.altitude_norm_unavailable);
+        }
+        AltitudeNorm.State state = AltitudeNorm.classify(snapshot.latestHpa, altitude);
+        if (state == null) {
+            return getString(R.string.altitude_norm_unavailable);
+        }
+        String altitudeText = String.valueOf(Math.round(altitude));
+        String normText = AlertTexts.sentenceValue(this, AltitudeNorm.standardHpa(altitude));
+        if (state == AltitudeNorm.State.NORMAL) {
+            return getString(R.string.altitude_norm_in_range, altitudeText, normText);
+        }
+        String deviation = AlertTexts.sentenceValue(this,
+                Math.abs(snapshot.latestHpa - AltitudeNorm.standardHpa(altitude)));
+        return getString(state == AltitudeNorm.State.ABOVE
+                        ? R.string.altitude_norm_above : R.string.altitude_norm_below,
+                altitudeText, normText, deviation);
     }
 
     private static void setTextIfChanged(TextView view, CharSequence value) {

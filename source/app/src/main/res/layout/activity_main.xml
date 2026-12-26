@@ -143,6 +143,15 @@
                             android:textAppearance="@style/TextAppearance.Davlenie.Secondary" />
 
                         <TextView
+                            android:id="@+id/altitudeNormText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:importantForAccessibility="no"
+                            android:textAppearance="@style/TextAppearance.Davlenie.Body"
+                            android:visibility="gone" />
+
+                        <TextView
                             android:id="@+id/trendHeading"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"

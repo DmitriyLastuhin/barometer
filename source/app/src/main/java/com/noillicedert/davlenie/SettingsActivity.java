@@ -20,14 +20,17 @@ import com.google.android.material.button.MaterialButton;
 /** Настройки звука, порогов, доступности и локальных данных. */
 public final class SettingsActivity extends BaseActivity {
     private static final int REQUEST_TEST_NOTIFICATIONS = 1002;
+    private static final int REQUEST_ALTITUDE_NORM = 1003;
 
     private SwitchCompat soundSwitch;
     private SwitchCompat watchSwitch;
     private SwitchCompat riseSwitch;
     private SwitchCompat lowVisionSwitch;
+    private SwitchCompat altitudeNormSwitch;
     private RadioGroup sensitivityGroup;
     private RadioGroup unitGroup;
     private boolean pendingTestAfterPermission;
+    private boolean pendingAltitudeAfterPermission;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,6 +56,17 @@ public final class SettingsActivity extends BaseActivity {
                 .setOnClickListener(v -> confirmClearHistory());
         ((MaterialButton) findViewById(R.id.openAppSettingsButton))
                 .setOnClickListener(v -> openAppDetails());
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Пользователь мог выдать точное местоположение в системных
+        // настройках и вернуться сюда — не заставляем его переключать снова.
+        if (pendingAltitudeAfterPermission
+                && AltitudeLocator.hasPreciseLocationPermission(this)) {
+            enableAltitudeNorm();
+        }
     }
 
     private void bindSectionHeadings() {
@@ -94,6 +108,41 @@ public final class SettingsActivity extends BaseActivity {
                 recreate();
             }
         });
+
+        altitudeNormSwitch = findViewById(R.id.altitudeNormSwitch);
+        altitudeNormSwitch.setChecked(Prefs.isAltitudeNormEnabled(this));
+        altitudeNormSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked == Prefs.isAltitudeNormEnabled(this)) {
+                return;
+            }
+            if (!isChecked) {
+                Prefs.setAltitudeNormEnabled(this, false);
+                Prefs.clearAltitude(this);
+                AltitudeLocator.cancel();
+                return;
+            }
+            if (AltitudeLocator.hasPreciseLocationPermission(this)) {
+                enableAltitudeNorm();
+            } else {
+                pendingAltitudeAfterPermission = true;
+                // До выдачи разрешения переключатель остаётся выключенным.
+                buttonView.setChecked(false);
+                requestPermissions(new String[]{
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                }, REQUEST_ALTITUDE_NORM);
+            }
+        });
+    }
+
+    private void enableAltitudeNorm() {
+        pendingAltitudeAfterPermission = false;
+        Prefs.setAltitudeNormEnabled(this, true);
+        if (!altitudeNormSwitch.isChecked()) {
+            altitudeNormSwitch.setChecked(true);
+        }
+        AltitudeLocator.refreshIfNeeded(this);
+        Toast.makeText(this, R.string.altitude_norm_locating, Toast.LENGTH_SHORT).show();
     }
 
     private void bindSensitivity() {
@@ -192,6 +241,17 @@ public final class SettingsActivity extends BaseActivity {
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_ALTITUDE_NORM) {
+            if (AltitudeLocator.hasPreciseLocationPermission(this)) {
+                if (pendingAltitudeAfterPermission) {
+                    enableAltitudeNorm();
+                }
+            } else {
+                pendingAltitudeAfterPermission = false;
+                showAltitudePermissionDeniedDialog();
+            }
+            return;
+        }
         if (requestCode != REQUEST_TEST_NOTIFICATIONS) {
             return;
         }
@@ -206,6 +266,16 @@ public final class SettingsActivity extends BaseActivity {
             pendingTestAfterPermission = false;
             showDeniedDialog();
         }
+    }
+
+    private void showAltitudePermissionDeniedDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.altitude_permission_denied_title)
+                .setMessage(R.string.altitude_permission_denied_message)
+                .setPositiveButton(R.string.open_settings, (dialog, which) ->
+                        openAppDetails())
+                .setNegativeButton(R.string.close, null)
+                .show();
     }
 
     private void openNotificationSettings() {

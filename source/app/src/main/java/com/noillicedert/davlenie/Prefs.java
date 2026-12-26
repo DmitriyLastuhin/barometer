@@ -21,6 +21,9 @@ public final class Prefs {
     private static final String KEY_SEGMENT_START = "segment_start_ms";
     private static final String KEY_LAST_PRUNE = "last_prune_ms";
     private static final String KEY_PRESSURE_UNIT = "pressure_unit";
+    private static final String KEY_ALTITUDE_NORM_ENABLED = "altitude_norm_enabled";
+    private static final String KEY_ALTITUDE_METERS = "altitude_meters";
+    private static final String KEY_ALTITUDE_TIME_MS = "altitude_time_ms";
 
     private Prefs() {
     }
@@ -141,6 +144,37 @@ public final class Prefs {
 
     public static void setPressureUnit(Context c, PressureUnit value) {
         sp(c).edit().putString(KEY_PRESSURE_UNIT, value.key).apply();
+    }
+
+    /** Необязательное сравнение со стандартным давлением для высоты. */
+    public static boolean isAltitudeNormEnabled(Context c) {
+        return sp(c).getBoolean(KEY_ALTITUDE_NORM_ENABLED, false);
+    }
+
+    public static void setAltitudeNormEnabled(Context c, boolean value) {
+        sp(c).edit().putBoolean(KEY_ALTITUDE_NORM_ENABLED, value).apply();
+    }
+
+    public static double getAltitudeMeters(Context c) {
+        return sp(c).getFloat(KEY_ALTITUDE_METERS, Float.NaN);
+    }
+
+    public static long getAltitudeTimeMs(Context c) {
+        return sp(c).getLong(KEY_ALTITUDE_TIME_MS, 0L);
+    }
+
+    public static void setAltitude(Context c, double meters, long timeMs) {
+        sp(c).edit()
+                .putFloat(KEY_ALTITUDE_METERS, (float) meters)
+                .putLong(KEY_ALTITUDE_TIME_MS, timeMs)
+                .apply();
+    }
+
+    public static void clearAltitude(Context c) {
+        sp(c).edit()
+                .remove(KEY_ALTITUDE_METERS)
+                .remove(KEY_ALTITUDE_TIME_MS)
+                .apply();
     }
 
     /** Сбрасывает только состояние тревоги, не историю и не пользовательские настройки. */
