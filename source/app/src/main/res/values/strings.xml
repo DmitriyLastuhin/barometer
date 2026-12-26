@@ -46,9 +46,13 @@
     <string name="trend_three_hours_insufficient">За три часа: данных пока недостаточно.</string>
     <string name="altitude_norm_switch">Сравнивать с нормой для высоты</string>
     <string name="altitude_norm_locating">Определяю высоту по геолокации…</string>
-    <string name="altitude_norm_in_range">Давление в норме для высоты %1$s м. Норма для этой высоты: %2$s</string>
-    <string name="altitude_norm_above">Давление выше нормы для высоты %1$s м. Норма для этой высоты: %2$s Отклонение: %3$s</string>
-    <string name="altitude_norm_below">Давление ниже нормы для высоты %1$s м. Норма для этой высоты: %2$s Отклонение: %3$s</string>
+    <string name="altitude_verdict_in_range">Давление в норме для высоты %1$s м</string>
+    <string name="altitude_verdict_above">Давление выше нормы для высоты %1$s м</string>
+    <string name="altitude_verdict_below">Давление ниже нормы для высоты %1$s м</string>
+    <string name="altitude_deviation">Отклонение от нормы: %1$s</string>
+    <string name="altitude_relation_in_range">Для высоты %1$s м: в пределах нормы.</string>
+    <string name="altitude_relation_above">Для высоты %1$s м: выше нормы на %2$s</string>
+    <string name="altitude_relation_below">Для высоты %1$s м: ниже нормы на %2$s</string>
     <string name="altitude_norm_permission_needed">Для сравнения с нормой нужно разрешение на точное местоположение.</string>
     <string name="altitude_norm_location_off">Геолокация выключена. Включите её, чтобы определить высоту.</string>
     <string name="altitude_norm_unavailable">Высоту определить не удалось. Проверьте, что геолокация включена, и выйдите на открытое место.</string>

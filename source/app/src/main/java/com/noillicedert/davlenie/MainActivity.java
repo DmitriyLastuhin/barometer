@@ -437,7 +437,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         boolean stale = snapshot.hasReading()
                 && snapshot.latestAgeMs(now) > STALE_AFTER_MS;
-        String altitudeLine = buildAltitudeNormText(snapshot);
+        AltitudeStatus altitude = assessAltitude(snapshot);
+        String altitudeLine = altitude == null
+                ? "" : altitude.alertDetail;
         if (!snapshot.hasReading()) {
             title = getString(R.string.status_waiting_title);
             explanation = getString(R.string.status_waiting_explanation);
@@ -473,6 +475,12 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                                 Prefs.getSensitivity(this))
                                 : stored;
                     }
+                } else if (altitude != null && altitude.title != null) {
+                    // Один главный вывод на карточке. Отдельного
+                    // «Существенных изменений нет» рядом с нормой высоты нет.
+                    title = altitude.title;
+                    explanation = "";
+                    altitudeLine = altitude.detail;
                 } else if (!snapshot.hasAnyTrend()) {
                     title = getString(R.string.status_accumulating_title);
                     explanation = getString(R.string.status_accumulating_explanation);
@@ -483,6 +491,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                     explanation = "";
                 }
             }
+        }
+        if (stale || altitude == null) {
+            altitudeLine = "";
         }
 
         setTextIfChanged(statusTitle, title);
@@ -554,41 +565,66 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         return text.toString();
     }
 
-    private String buildAltitudeNormText(TrendSnapshot snapshot) {
+    private AltitudeStatus assessAltitude(TrendSnapshot snapshot) {
         if (!Prefs.isAltitudeNormEnabled(this)) {
-            return "";
+            return null;
         }
         if (!AltitudeLocator.hasPreciseLocationPermission(this)) {
-            return getString(R.string.altitude_norm_permission_needed);
+            String message = getString(R.string.altitude_norm_permission_needed);
+            return new AltitudeStatus(null, message, message);
         }
         if (!AltitudeLocator.isLocationEnabled(this)) {
-            return getString(R.string.altitude_norm_location_off);
+            String message = getString(R.string.altitude_norm_location_off);
+            return new AltitudeStatus(null, message, message);
         }
         if (!snapshot.hasReading()) {
-            return AltitudeLocator.isPending()
-                    ? getString(R.string.altitude_norm_locating)
-                    : "";
+            if (AltitudeLocator.isPending()) {
+                String message = getString(R.string.altitude_norm_locating);
+                return new AltitudeStatus(null, message, message);
+            }
+            return null;
         }
         double altitude = Prefs.getAltitudeMeters(this);
         if (Double.isNaN(altitude) || Prefs.getAltitudeTimeMs(this) <= 0L) {
-            return AltitudeLocator.isPending()
+            String message = AltitudeLocator.isPending()
                     ? getString(R.string.altitude_norm_locating)
                     : getString(R.string.altitude_norm_unavailable);
+            return new AltitudeStatus(null, message, message);
         }
         AltitudeNorm.State state = AltitudeNorm.classify(snapshot.latestHpa, altitude);
         if (state == null) {
-            return getString(R.string.altitude_norm_unavailable);
+            String message = getString(R.string.altitude_norm_unavailable);
+            return new AltitudeStatus(null, message, message);
         }
         String altitudeText = String.valueOf(Math.round(altitude));
-        String normText = AlertTexts.sentenceValue(this, AltitudeNorm.standardHpa(altitude));
         if (state == AltitudeNorm.State.NORMAL) {
-            return getString(R.string.altitude_norm_in_range, altitudeText, normText);
+            return new AltitudeStatus(
+                    getString(R.string.altitude_verdict_in_range, altitudeText),
+                    "",
+                    getString(R.string.altitude_relation_in_range, altitudeText));
         }
         String deviation = AlertTexts.sentenceValue(this,
                 Math.abs(snapshot.latestHpa - AltitudeNorm.standardHpa(altitude)));
-        return getString(state == AltitudeNorm.State.ABOVE
-                        ? R.string.altitude_norm_above : R.string.altitude_norm_below,
-                altitudeText, normText, deviation);
+        int verdictRes = state == AltitudeNorm.State.ABOVE
+                ? R.string.altitude_verdict_above : R.string.altitude_verdict_below;
+        int relationRes = state == AltitudeNorm.State.ABOVE
+                ? R.string.altitude_relation_above : R.string.altitude_relation_below;
+        return new AltitudeStatus(
+                getString(verdictRes, altitudeText),
+                getString(R.string.altitude_deviation, deviation),
+                getString(relationRes, altitudeText, deviation));
+    }
+
+    private static final class AltitudeStatus {
+        final String title;
+        final String detail;
+        final String alertDetail;
+
+        AltitudeStatus(String title, String detail, String alertDetail) {
+            this.title = title;
+            this.detail = detail;
+            this.alertDetail = alertDetail;
+        }
     }
 
     private static void setTextIfChanged(TextView view, CharSequence value) {
