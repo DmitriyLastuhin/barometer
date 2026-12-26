@@ -4,6 +4,8 @@ Android-приложение для людей, которым важно вов
 
 Исходный код: [github.com/DmitriyLastuhin/barometer](https://github.com/DmitriyLastuhin/barometer). Скачать готовый APK: [Барометр 3.2](https://github.com/DmitriyLastuhin/barometer/releases/latest).
 
+Разработка ведётся в ветке `beta`, релизы выпускаются из `release`; `main` — технический алиас `release`. Версия 3.2 (`versionCode` 23) — **релиз 1**; все предыдущие сборки 1.0–3.1 — **беты 1–22**. Полная таблица — в [docs/VERSIONS.md](docs/VERSIONS.md), правила веток — в [docs/BRANCHES.md](docs/BRANCHES.md), список релизов — в [docs/RELEASES.md](docs/RELEASES.md).
+
 ## Главное
 
 - Давление читается **только со встроенного барометра телефона**: `Sensor.TYPE_PRESSURE`. Приложение не использует погодные сайты, интернет и геолокацию.
