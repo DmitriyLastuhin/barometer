@@ -32,6 +32,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private static final long SENSOR_PERIOD_US = 5_000_000L;
     private static final long STALE_AFTER_MS = 2L * 60L * 1000L;
     private static final long UI_TICK_MS = 5_000L;
+    // После запуска и возврата с другого экрана слушатель датчика только что
+    // зарегистрирован. Даём ему время ответить, прежде чем называть показания
+    // устаревшими: обычный первый отклик приходит примерно за секунду.
+    private static final long SENSOR_RESPONSE_GRACE_MS = 8_000L;
     // TalkBack успевает назначить свой начальный фокус после onWindowFocusChanged;
     // через 800 мс переводим его на карточку давления.
     private static final long PRESSURE_FOCUS_DELAY_MS = 800L;
@@ -145,7 +149,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         } else if (!Prefs.sawOnboarding(this)) {
             showOnboarding();
         }
-        refreshUi();
     }
 
     private void bindViews() {
@@ -187,7 +190,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             }
         }
         handler.removeCallbacks(ticker);
-        handler.post(ticker);
+        // Первое обновление — после отклика датчика (onSensorChanged) или по
+        // истечении короткой паузы. Иначе при возврате с другого экрана мы
+        // успеваем показать «Датчик не отвечает» по старому фоновому отсчёту.
+        handler.postDelayed(ticker, SENSOR_RESPONSE_GRACE_MS);
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // Запасной путь для Android 10–13, где запроса начального
             // accessibility-фокуса ещё нет.
@@ -476,9 +482,11 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             return;
         }
         float value = event.values[0];
-        if (Float.isFinite(value) && engine.acceptReading(value, System.currentTimeMillis())) {
-            // Не ждём следующего пятисекундного тика: при запуске первый
-            // отклик датчика должен сразу заменить устаревшую карточку.
+        if (Float.isFinite(value)) {
+            engine.acceptReading(value, System.currentTimeMillis());
+            // Не ждём следующего тика: отклик датчика сразу обновляет карточку.
+            // Это происходит и тогда, когда запись пропущена как слишком частая:
+            // сам датчик при этом ответил, и сообщение об отказе не нужно.
             refreshUi();
         }
     }

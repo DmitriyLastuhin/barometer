@@ -23,8 +23,8 @@ android {
         applicationId = "com.noillicedert.davlenie"
         minSdk = 29
         targetSdk = 37
-        versionCode = 27
-        versionName = "бета-26"
+        versionCode = 28
+        versionName = "бета-27"
     }
 
     signingConfigs {
