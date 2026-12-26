@@ -31,3 +31,6 @@ test-tools/*.apk
 
 # Local beta builds are never published
 betas/
+
+# Подготовленные вложения локального обновления
+dist/update/

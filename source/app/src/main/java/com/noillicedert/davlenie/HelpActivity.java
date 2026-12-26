@@ -25,6 +25,7 @@ public final class HelpActivity extends BaseActivity {
             R.string.section_notifications,
             R.string.section_accessibility,
             R.string.section_reliability,
+            R.string.section_updates,
             R.string.section_about
     };
 
@@ -39,6 +40,7 @@ public final class HelpActivity extends BaseActivity {
             {R.string.help_accessibility_text, R.string.low_vision_switch_desc,
                     R.string.low_vision_note},
             {R.string.reliability_text},
+            {R.string.help_updates_text},
             {R.string.about_text}
     };
 
@@ -52,6 +54,8 @@ public final class HelpActivity extends BaseActivity {
         setUpScreen(R.string.help_title, false);
 
         ((MaterialButton) findViewById(R.id.backButton)).setOnClickListener(v -> finish());
+        ((MaterialButton) findViewById(R.id.checkUpdatesButton))
+                .setOnClickListener(new UpdateButton(this));
         Ui.makeActiveText(findViewById(R.id.helpTitle));
         ((TextView) findViewById(R.id.versionText))
                 .setText(getString(R.string.version, versionName()));
@@ -83,6 +87,9 @@ public final class HelpActivity extends BaseActivity {
     }
 
     private void linkifyNonHeadingText(View view) {
+        if (view instanceof MaterialButton) {
+            return;
+        }
         if (view instanceof TextView) {
             TextView text = (TextView) view;
             if (!text.isAccessibilityHeading()) {

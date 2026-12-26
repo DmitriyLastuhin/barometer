@@ -10,5 +10,6 @@ public final class DavlenieApp extends Application {
         super.onCreate();
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
         NotificationHelper.createChannels(this);
+        Updater.install(this);
     }
 }
