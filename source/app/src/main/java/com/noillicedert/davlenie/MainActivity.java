@@ -7,6 +7,7 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -29,6 +30,7 @@ import com.google.android.material.card.MaterialCardView;
 /** Главный экран: текущее давление, тенденция и управление наблюдением. */
 public final class MainActivity extends BaseActivity implements SensorEventListener {
     private static final int REQUEST_NOTIFICATIONS = 1001;
+    private static final int REQUEST_LOCATION_NORM = 1004;
     private static final long SENSOR_PERIOD_US = 5_000_000L;
     private static final long STALE_AFTER_MS = 2L * 60L * 1000L;
     private static final long UI_TICK_MS = 5_000L;
@@ -55,6 +57,8 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private boolean hasSensor;
     private boolean sensorRegistered;
     private boolean pendingEnableAfterPermission;
+    private boolean notificationPermissionRequestInFlight;
+    private boolean altitudePermissionPromptShowing;
     private AlertState lastCardState;
     private boolean pendingPressureFocus;
 
@@ -176,6 +180,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     @Override
     protected void onResume() {
         super.onResume();
+        notificationPermissionRequestInFlight = false;
         if (hasSensor) {
             // Если службу остановила система, возвращаем её без действий пользователя.
             if (Prefs.isMonitoringEnabled(this)) {
@@ -203,6 +208,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             pendingPressureFocus = true;
             handler.removeCallbacks(pressureFocus);
             handler.postDelayed(pressureFocus, PRESSURE_FOCUS_DELAY_MS);
+        }
+        if (Prefs.sawOnboarding(this)) {
+            maybeAskAltitudeNormPermission();
         }
     }
 
@@ -252,6 +260,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         }
         pendingEnableAfterPermission = true;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermissionRequestInFlight = true;
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
                     REQUEST_NOTIFICATIONS);
         } else {
@@ -282,6 +291,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                             } else {
                                 pendingEnableAfterPermission = true;
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationPermissionRequestInFlight = true;
                                     requestPermissions(
                                             new String[]{Manifest.permission.POST_NOTIFICATIONS},
                                             REQUEST_NOTIFICATIONS);
@@ -292,16 +302,76 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                         })
                 .setNegativeButton(R.string.onboarding_later, (dialog, which) ->
                         Prefs.setSawOnboarding(this, true))
+                .setOnDismissListener(dialog -> {
+                    if (Prefs.sawOnboarding(this)) {
+                        maybeAskAltitudeNormPermission();
+                    }
+                })
                 .show();
+    }
+
+    /**
+     * Коротко объясняет, зачем нужно точное местоположение, и только после
+     * согласия показывает системный запрос. Повторно не настаивает.
+     */
+    private void maybeAskAltitudeNormPermission() {
+        if (!hasSensor || altitudePermissionPromptShowing) {
+            return;
+        }
+        if (!Prefs.sawOnboarding(this) || !Prefs.isAltitudeNormEnabled(this)) {
+            return;
+        }
+        if (AltitudeLocator.hasPreciseLocationPermission(this)
+                || Prefs.hasAskedAltitudePermission(this)
+                || notificationPermissionRequestInFlight) {
+            return;
+        }
+        Prefs.setAskedAltitudePermission(this, true);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.altitude_permission_rationale_title)
+                .setMessage(R.string.altitude_permission_rationale_message)
+                .setCancelable(false)
+                .setPositiveButton(R.string.altitude_permission_allow,
+                        (d, which) -> requestAltitudeNormPermission())
+                .setNegativeButton(R.string.onboarding_later, (d, which) -> {
+                    Prefs.setAltitudeNormEnabled(this, false);
+                    Prefs.clearAltitude(this);
+                    AltitudeLocator.cancel();
+                    refreshUi();
+                })
+                .create();
+        dialog.setOnDismissListener(d -> altitudePermissionPromptShowing = false);
+        altitudePermissionPromptShowing = true;
+        dialog.show();
+    }
+
+    private void requestAltitudeNormPermission() {
+        requestPermissions(new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION
+        }, REQUEST_LOCATION_NORM);
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
                                            @NonNull int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_LOCATION_NORM) {
+            if (AltitudeLocator.hasPreciseLocationPermission(this)) {
+                AltitudeLocator.refreshIfNeeded(this);
+            } else {
+                Prefs.setAltitudeNormEnabled(this, false);
+                Prefs.clearAltitude(this);
+                AltitudeLocator.cancel();
+                showAltitudeNormPermissionDeniedDialog();
+            }
+            refreshUi();
+            return;
+        }
         if (requestCode != REQUEST_NOTIFICATIONS) {
             return;
         }
+        notificationPermissionRequestInFlight = false;
         boolean granted = grantResults.length > 0
                 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
         if (granted) {
@@ -309,6 +379,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 pendingEnableAfterPermission = false;
                 startMonitoringNow();
             }
+            maybeAskAltitudeNormPermission();
         } else {
             pendingEnableAfterPermission = true;
             showNotificationsDeniedDialog();
@@ -317,13 +388,30 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     }
 
     private void showNotificationsDeniedDialog() {
-        new AlertDialog.Builder(this)
+        AlertDialog deniedDialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.notifications_denied_title)
                 .setMessage(R.string.notifications_denied_message)
-                .setPositiveButton(R.string.open_settings, (dialog, which) ->
+                .setPositiveButton(R.string.open_settings, (d, which) ->
                         openNotificationSettings())
                 .setNegativeButton(R.string.close, null)
+                .create();
+        deniedDialog.setOnDismissListener(d -> maybeAskAltitudeNormPermission());
+        deniedDialog.show();
+    }
+
+    private void showAltitudeNormPermissionDeniedDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.altitude_permission_denied_title)
+                .setMessage(R.string.altitude_permission_denied_message)
+                .setPositiveButton(R.string.open_settings, (dialog, which) ->
+                        openAppDetails())
+                .setNegativeButton(R.string.close, null)
                 .show();
+    }
+
+    private void openAppDetails() {
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:" + getPackageName())));
     }
 
     private void openNotificationSettings() {

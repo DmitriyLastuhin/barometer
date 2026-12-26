@@ -127,12 +127,23 @@ public final class SettingsActivity extends BaseActivity {
                 pendingAltitudeAfterPermission = true;
                 // До выдачи разрешения переключатель остаётся выключенным.
                 buttonView.setChecked(false);
-                requestPermissions(new String[]{
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
-                }, REQUEST_ALTITUDE_NORM);
+                showAltitudePermissionRationale();
             }
         });
+    }
+
+    private void showAltitudePermissionRationale() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.altitude_permission_rationale_title)
+                .setMessage(R.string.altitude_permission_rationale_message)
+                .setPositiveButton(R.string.altitude_permission_allow, (d, which) ->
+                        requestPermissions(new String[]{
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                        }, REQUEST_ALTITUDE_NORM))
+                .setNegativeButton(R.string.onboarding_later, (d, which) ->
+                        pendingAltitudeAfterPermission = false)
+                .show();
     }
 
     private void enableAltitudeNorm() {

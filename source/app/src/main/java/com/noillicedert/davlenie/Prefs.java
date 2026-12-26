@@ -24,6 +24,7 @@ public final class Prefs {
     private static final String KEY_ALTITUDE_NORM_ENABLED = "altitude_norm_enabled";
     private static final String KEY_ALTITUDE_METERS = "altitude_meters";
     private static final String KEY_ALTITUDE_TIME_MS = "altitude_time_ms";
+    private static final String KEY_ALTITUDE_PERMISSION_ASKED = "altitude_permission_asked";
 
     private Prefs() {
     }
@@ -148,7 +149,7 @@ public final class Prefs {
 
     /** Необязательное сравнение со стандартным давлением для высоты. */
     public static boolean isAltitudeNormEnabled(Context c) {
-        return sp(c).getBoolean(KEY_ALTITUDE_NORM_ENABLED, false);
+        return sp(c).getBoolean(KEY_ALTITUDE_NORM_ENABLED, true);
     }
 
     public static void setAltitudeNormEnabled(Context c, boolean value) {
@@ -175,6 +176,14 @@ public final class Prefs {
                 .remove(KEY_ALTITUDE_METERS)
                 .remove(KEY_ALTITUDE_TIME_MS)
                 .apply();
+    }
+
+    public static boolean hasAskedAltitudePermission(Context c) {
+        return sp(c).getBoolean(KEY_ALTITUDE_PERMISSION_ASKED, false);
+    }
+
+    public static void setAskedAltitudePermission(Context c, boolean value) {
+        sp(c).edit().putBoolean(KEY_ALTITUDE_PERMISSION_ASKED, value).apply();
     }
 
     /** Сбрасывает только состояние тревоги, не историю и не пользовательские настройки. */
