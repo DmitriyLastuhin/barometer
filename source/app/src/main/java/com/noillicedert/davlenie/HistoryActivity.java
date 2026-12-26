@@ -161,10 +161,11 @@ public final class HistoryActivity extends BaseActivity {
             acc.add(s.timestampMs, s.hpa);
         }
         for (Acc acc : groups.values()) {
-            // Первый и последний час могут быть неполными. Не выдаём один-два
-            // отсчёта за «среднее за час»: показываем час, где есть хотя бы
-            // десять минут наблюдений.
-            if (acc.count < 15 || acc.lastTs - acc.firstTs < 10L * 60L * 1000L) {
+            // В фоне показания приходят примерно раз в 15–26 минут, поэтому
+            // за час их обычно всего несколько. Показываем каждый час, где
+            // есть хотя бы одно сохранённое показание: иначе почти вся
+            // фоновая история скрывалась бы из списка.
+            if (acc.count == 0) {
                 continue;
             }
             String row = getString(R.string.history_hour_row, acc.label,

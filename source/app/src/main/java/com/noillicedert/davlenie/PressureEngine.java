@@ -97,16 +97,16 @@ public final class PressureEngine {
      * Слишком частые вызовы (например, из активности и службы одновременно)
      * отбрасываются; в историю попадает примерно одно показание в 30 секунд.
      */
-    public void acceptReading(double hpa, long nowMs) {
+    public boolean acceptReading(double hpa, long nowMs) {
         if (!Double.isFinite(hpa) || hpa < 250.0 || hpa > 1200.0) {
-            return;
+            return false;
         }
         long now = nowMs > 0L ? nowMs : System.currentTimeMillis();
         synchronized (this) {
             if (lastRecordedMs > 0L) {
                 long elapsed = now - lastRecordedMs;
                 if (elapsed < 0L || elapsed < RECORD_INTERVAL_MS) {
-                    return;
+                    return false;
                 }
             }
             boolean longGap = lastRecordedMs > 0L && now - lastRecordedMs > GAP_RESET_MS;
@@ -158,6 +158,7 @@ public final class PressureEngine {
                 evaluateAndNotify(now);
                 PressureMonitorService.refreshMonitorNotification(app);
             }
+            return true;
         }
     }
 

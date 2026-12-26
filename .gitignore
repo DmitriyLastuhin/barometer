@@ -28,3 +28,6 @@ test-tools/*.sql
 test-tools/*.txt
 test-tools/settings-*.xml
 test-tools/*.apk
+
+# Local beta builds are never published
+betas/

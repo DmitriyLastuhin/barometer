@@ -14,9 +14,11 @@ public final class TrendCalculator {
     private static final long THREE_HOURS_MS = 3L * HOUR_MS;
     public static final long CURRENT_WINDOW_MS = 90_000L;
     public static final long OLD_WINDOW_MS = 90_000L;
-    // В фоне показания приходят раз в 15 минут. Ищем ближайшее к часу/трём
-    // часам назад показание, но не дальше десяти минут от целевого момента.
-    public static final long OLD_SEARCH_TOLERANCE_MS = 10L * 60L * 1000L;
+    // В фоне будильник срабатывает нерегулярно: на реальном телефоне
+    // промежутки доходили до 26 минут. Разрыв меньше GAP_RESET_MS (60 минут)
+    // ещё считается одной серией, поэтому ищем ближайшее к часу/трём часам
+    // показание в пределах половины этого интервала.
+    public static final long OLD_SEARCH_TOLERANCE_MS = 30L * 60L * 1000L;
 
     private TrendCalculator() {
     }
@@ -37,10 +39,19 @@ public final class TrendCalculator {
                     segmentStartMs, null, null);
         }
 
-        Double old1h = meanNearTarget(samples, segmentStartMs,
-                nowMs - HOUR_MS, OLD_SEARCH_TOLERANCE_MS, OLD_WINDOW_MS);
-        Double old3h = meanNearTarget(samples, segmentStartMs,
-                nowMs - THREE_HOURS_MS, OLD_SEARCH_TOLERANCE_MS, OLD_WINDOW_MS);
+        // Не называем изменение «за час» или «за три часа», пока с начала
+        // текущей серии не накопилось хотя бы столько же времени. Широкий
+        // допуск для нерегулярного будильника не должен превращать 30–45
+        // минут истории в часовой тренд.
+        long coveredMs = nowMs - segmentStartMs;
+        Double old1h = coveredMs >= HOUR_MS
+                ? meanNearTarget(samples, segmentStartMs,
+                nowMs - HOUR_MS, OLD_SEARCH_TOLERANCE_MS, OLD_WINDOW_MS)
+                : null;
+        Double old3h = coveredMs >= THREE_HOURS_MS
+                ? meanNearTarget(samples, segmentStartMs,
+                nowMs - THREE_HOURS_MS, OLD_SEARCH_TOLERANCE_MS, OLD_WINDOW_MS)
+                : null;
 
         Double delta1h = old1h == null ? null : currentMean - old1h;
         Double delta3h = old3h == null ? null : currentMean - old3h;

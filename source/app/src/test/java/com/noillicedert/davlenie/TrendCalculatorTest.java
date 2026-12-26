@@ -125,4 +125,36 @@ public class TrendCalculatorTest {
         assertEquals(-58.0 / 60.0, s.delta1h, 0.02);
         assertEquals(-178.0 / 60.0, s.delta3h, 0.02);
     }
+
+    @Test
+    public void irregularBackgroundCadenceGivesHourAndThreeHourTrend() {
+        // Реальные промежутки фоновых измерений телефона (секунды назад от
+        // последнего показания): от 15 до 26 минут. В этот момент ближайшие
+        // к часу и трём часам показания дальше 10 минут от целевого времени.
+        long[] agoSeconds = {
+                0, 1339, 2914, 4432, 5377, 6325, 7605,
+                8506, 9622, 9679, 9707, 9925, 11444, 11472, 11500
+        };
+        List<Sample> list = new ArrayList<>();
+        for (int i = agoSeconds.length - 1; i >= 0; i--) {
+            long ago = agoSeconds[i];
+            list.add(new Sample(NOW - ago * 1000L, 1013.0 + ago / 3600.0));
+        }
+        TrendSnapshot s = TrendCalculator.compute(list,
+                list.get(0).timestampMs, NOW);
+        assertNotNull(s.delta1h);
+        assertNotNull(s.delta3h);
+        assertEquals(-2914.0 / 3600.0, s.delta1h, 0.02);
+        // Около трёхчасового показания лежат три близких отсчёта, поэтому
+        // используется их среднее, как и раньше для плотной серии.
+        assertEquals(-3.1867, s.delta3h, 0.02);
+    }
+
+    @Test
+    public void fortyFiveMinutesOfDataIsNotAnHourTrend() {
+        List<Sample> list = series(45 * MIN, -2.0);
+        TrendSnapshot s = TrendCalculator.compute(list, list.get(0).timestampMs, NOW);
+        assertNull(s.delta1h);
+        assertNull(s.delta3h);
+    }
 }

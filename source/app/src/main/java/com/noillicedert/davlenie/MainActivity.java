@@ -476,8 +476,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             return;
         }
         float value = event.values[0];
-        if (Float.isFinite(value)) {
-            engine.acceptReading(value, System.currentTimeMillis());
+        if (Float.isFinite(value) && engine.acceptReading(value, System.currentTimeMillis())) {
+            // Не ждём следующего пятисекундного тика: при запуске первый
+            // отклик датчика должен сразу заменить устаревшую карточку.
+            refreshUi();
         }
     }
 

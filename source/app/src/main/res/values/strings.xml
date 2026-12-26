@@ -97,7 +97,7 @@
     <string name="history_summary_heading">За сутки</string>
     <string name="history_hourly_heading">По часам за сутки</string>
     <string name="history_daily_heading">По дням за неделю</string>
-    <string name="history_hourly_note">Среднее давление за каждый час.</string>
+    <string name="history_hourly_note">Среднее по сохранённым показаниям за каждый час.</string>
     <string name="history_daily_note">Среднее давление за каждый день.</string>
     <string name="history_empty">Записей пока нет. Когда датчик начнёт присылать показания, они появятся здесь автоматически.</string>
     <string name="history_no_day">За последние сутки записей нет.</string>
