@@ -4,6 +4,8 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -69,13 +71,30 @@ public final class HelpActivity extends BaseActivity {
             TextView body = new TextView(this);
             body.setText(buildBody(i));
             body.setTextAppearance(R.style.TextAppearance_Davlenie_Body);
-            Links.makeClickable(body);
             sections.addView(body, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT));
         }
 
-        Links.makeClickable(findViewById(R.id.copyrightText));
+        // Все текстовые блоки справки, кроме заголовков: единый проход по
+        // содержимому, чтобы новые разделы и ссылки не остались без обработки.
+        linkifyNonHeadingText(findViewById(R.id.contentRoot));
+    }
+
+    private void linkifyNonHeadingText(View view) {
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            if (!text.isAccessibilityHeading()) {
+                Links.makeClickable(text);
+            }
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                linkifyNonHeadingText(group.getChildAt(i));
+            }
+        }
     }
 
     private CharSequence buildBody(int index) {
