@@ -96,8 +96,9 @@
 
                 <!--
                     Для TalkBack карточка разделена на отдельные смысловые
-                    строки: состояние, давление на высоте телефона, высота,
-                    время обновления и динамика. Их можно прослушать по одной.
+                    строки: давление на высоте телефона, состояние, высота,
+                    динамика, изменение за сутки и последнее заметное изменение.
+                    Их можно прослушать по одной.
                 -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/statusCard"
@@ -141,15 +142,6 @@
                             android:screenReaderFocusable="true"
                             android:textAppearance="@style/TextAppearance.Davlenie.Body"
                             android:visibility="gone" />
-
-                        <TextView
-                            android:id="@+id/updatedAt"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:screenReaderFocusable="true"
-                            android:text="@string/status_update_never"
-                            android:textAppearance="@style/TextAppearance.Davlenie.Secondary" />
 
                         <TextView
                             android:id="@+id/trendHeading"

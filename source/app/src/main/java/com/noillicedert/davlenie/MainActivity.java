@@ -74,7 +74,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private MaterialCardView statusCard;
     private TextView statusTitle;
     private TextView pressureValue;
-    private TextView updatedAt;
     private TextView statusExplanation;
     private TextView altitudeNormText;
     private TextView trendHeading;
@@ -136,7 +135,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         statusCard = findViewById(R.id.statusCard);
         statusTitle = findViewById(R.id.statusTitle);
         pressureValue = findViewById(R.id.pressureValue);
-        updatedAt = findViewById(R.id.updatedAt);
         statusExplanation = findViewById(R.id.statusExplanation);
         altitudeNormText = findViewById(R.id.altitudeNormText);
         trendHeading = findViewById(R.id.trendHeading);
@@ -154,7 +152,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         makeActiveRow(statusTitle);
         makeActiveRow(pressureValue);
         makeActiveRow(altitudeNormText);
-        makeActiveRow(updatedAt);
         makeActiveRow(trendHeading);
         makeActiveRow(trendOneHour);
         makeActiveRow(trendThreeHours);
@@ -503,7 +500,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         String title;
         String explanation;
-        String updated;
         String pressureText;
 
         boolean stale = snapshot.hasReading()
@@ -512,7 +508,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         if (!snapshot.hasReading()) {
             title = getString(R.string.status_waiting_title);
             explanation = getString(R.string.status_waiting_explanation);
-            updated = getString(R.string.status_update_never);
             pressureText = getString(R.string.status_waiting_value);
             cardState = AlertState.NONE;
         } else {
@@ -520,11 +515,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             String time = Ui.formatTime(snapshot.latestTimestampMs);
             if (stale) {
                 title = getString(R.string.status_stale_title);
-                explanation = getString(R.string.status_stale_explanation);
-                updated = getString(R.string.updated_long_ago, time);
+                explanation = getString(R.string.status_stale_explanation, time);
                 cardState = AlertState.NONE;
             } else {
-                updated = getString(R.string.updated_at, time);
                 if (displayState != AlertState.NONE) {
                     title = AlertTexts.title(this, displayState);
                     if (snapshot.hasAnyTrend()) {
@@ -553,7 +546,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         setTextIfChanged(statusTitle, title);
         setTextIfChanged(pressureValue, pressureText);
-        setTextIfChanged(updatedAt, updated);
         setTextIfChanged(altitudeNormText, altitudeLine);
         setVisibilityIfChanged(altitudeNormText,
                 altitudeLine.isEmpty() ? View.GONE : View.VISIBLE);
@@ -562,7 +554,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         // Не трогаем оформление и не шлём accessibility-события каждые 5 секунд,
         // если состояние не изменилось: TalkBack не должен просыпаться впустую.
         if (lastCardState != cardState) {
-            Ui.styleStatusCard(this, statusCard, statusTitle, pressureValue, updatedAt,
+            Ui.styleStatusCard(this, statusCard, statusTitle, pressureValue,
                     statusExplanation, cardState);
             Ui.RiskPalette palette = Ui.riskPalette(this, cardState);
             trendOneHour.setTextColor(palette.body);

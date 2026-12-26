@@ -111,7 +111,7 @@ public final class Ui {
 
     public static void styleStatusCard(Context c, MaterialCardView card,
                                        TextView title, TextView pressure,
-                                       TextView updated, TextView explanation,
+                                       TextView explanation,
                                        AlertState state) {
         RiskPalette p = riskPalette(c, state);
         card.setCardBackgroundColor(p.background);
@@ -119,7 +119,6 @@ public final class Ui {
         card.setStrokeWidth(dp(c, Prefs.isLowVision(c) ? 2 : 1));
         title.setTextColor(p.title);
         pressure.setTextColor(p.title);
-        updated.setTextColor(p.body);
         explanation.setTextColor(p.body);
     }
 
