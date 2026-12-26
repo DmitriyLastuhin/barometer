@@ -119,7 +119,6 @@
                             android:id="@+id/statusTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:screenReaderFocusable="true"
                             android:text="@string/status_waiting_title"
                             android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
 

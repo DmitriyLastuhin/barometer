@@ -16,8 +16,6 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
-import android.view.accessibility.AccessibilityManager;
-import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -38,9 +36,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     // зарегистрирован. Даём ему время ответить, прежде чем называть показания
     // устаревшими: обычный первый отклик приходит примерно за секунду.
     private static final long SENSOR_RESPONSE_GRACE_MS = 8_000L;
-    // TalkBack успевает назначить свой начальный фокус после onWindowFocusChanged;
-    // через 800 мс переводим его на карточку давления.
-    private static final long PRESSURE_FOCUS_DELAY_MS = 800L;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable ticker = new Runnable() {
@@ -60,7 +55,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private boolean notificationPermissionRequestInFlight;
     private boolean altitudePermissionPromptShowing;
     private AlertState lastCardState;
-    private boolean pendingPressureFocus;
 
     private View mainContent;
     private View topBar;
@@ -82,29 +76,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private TextView notificationWarning;
     private MaterialButton openNotificationSettingsButton;
 
-    private final Runnable pressureFocus = new Runnable() {
-        @Override
-        public void run() {
-            if (!pendingPressureFocus) {
-                return;
-            }
-            AccessibilityManager am = (AccessibilityManager)
-                    getSystemService(ACCESSIBILITY_SERVICE);
-            if (!hasSensor || statusTitle == null || am == null || !am.isEnabled()) {
-                pendingPressureFocus = false;
-                return;
-            }
-            if (!statusTitle.isShown() || !statusTitle.hasWindowFocus()) {
-                // Окно ещё не получило фокус. Не сдаёмся: onWindowFocusChanged
-                // запустит эту же попытку, когда экран действительно готов.
-                return;
-            }
-            pendingPressureFocus = false;
-            statusTitle.performAccessibilityAction(
-                    AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
-        }
-    };
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -113,19 +84,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         engine = PressureEngine.get(this);
         bindViews();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // Android 14+ умеет запросить начальный accessibility-фокус для
-            // конкретного узла. Тогда TalkBack сразу начинает с состояния
-            // давления, а не с кнопки «О приложении».
-            statusTitle.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-                @Override
-                public void onInitializeAccessibilityNodeInfo(View host,
-                                                              AccessibilityNodeInfo info) {
-                    super.onInitializeAccessibilityNodeInfo(host, info);
-                    info.setRequestInitialAccessibilityFocus(true);
-                }
-            });
-        }
         if (Prefs.isLowVision(this)) {
             // В этом режиме шрифт уже увеличен на 32%; чуть уменьшаем только
             // самое крупное число, чтобы «760,0 мм рт. ст.» или «1025,5 гПа»
@@ -205,13 +163,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         // истечении короткой паузы. Иначе при возврате с другого экрана мы
         // успеваем показать «Датчик не отвечает» по старому фоновому отсчёту.
         handler.postDelayed(ticker, SENSOR_RESPONSE_GRACE_MS);
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // Запасной путь для Android 10–13, где запроса начального
-            // accessibility-фокуса ещё нет.
-            pendingPressureFocus = true;
-            handler.removeCallbacks(pressureFocus);
-            handler.postDelayed(pressureFocus, PRESSURE_FOCUS_DELAY_MS);
-        }
         if (Prefs.sawOnboarding(this)) {
             maybeAskAltitudeNormPermission();
         }
@@ -220,22 +171,11 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     @Override
     protected void onPause() {
         handler.removeCallbacks(ticker);
-        pendingPressureFocus = false;
-        handler.removeCallbacks(pressureFocus);
         if (sensorRegistered && sensorManager != null) {
             sensorManager.unregisterListener(this);
             sensorRegistered = false;
         }
         super.onPause();
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus && pendingPressureFocus) {
-            handler.removeCallbacks(pressureFocus);
-            handler.postDelayed(pressureFocus, PRESSURE_FOCUS_DELAY_MS);
-        }
     }
 
     @Override
@@ -436,7 +376,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         String explanation;
         String updated;
         String pressureText;
-        String pressureDescription;
 
         boolean stale = snapshot.hasReading()
                 && snapshot.latestAgeMs(now) > STALE_AFTER_MS;
@@ -446,14 +385,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             explanation = getString(R.string.status_waiting_explanation);
             updated = getString(R.string.status_update_never);
             pressureText = getString(R.string.status_waiting_value);
-            pressureDescription = getString(R.string.pressure_description_waiting);
             cardState = AlertState.NONE;
         } else {
             pressureText = AlertTexts.valueWithUnit(this, snapshot.latestHpa);
-            PressureUnit unit = Prefs.getPressureUnit(this);
-            pressureDescription = getString(R.string.pressure_description,
-                    AlertTexts.formatNumber(this, unit.fromHpa(snapshot.latestHpa)),
-                    getString(unit.spokenLabelRes));
             String time = Ui.formatTime(snapshot.latestTimestampMs);
             if (stale) {
                 title = getString(R.string.status_stale_title);
@@ -489,12 +423,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         }
 
         setTextIfChanged(statusTitle, title);
-        setContentDescriptionIfChanged(statusTitle,
-                getString(R.string.status_description, title));
         setTextIfChanged(pressureValue, pressureText);
-        if (!TextUtils.equals(pressureValue.getContentDescription(), pressureDescription)) {
-            pressureValue.setContentDescription(pressureDescription);
-        }
         setTextIfChanged(updatedAt, updated);
         setTextIfChanged(altitudeNormText, altitudeLine);
         setVisibilityIfChanged(altitudeNormText,

@@ -26,9 +26,6 @@
     <string name="unit_mmhg_spoken">миллиметра ртутного столба</string>
     <string name="unit_hpa_spoken">гектопаскаля</string>
     <string name="pressure_value">%1$s %2$s</string>
-    <string name="pressure_description">Давление на высоте телефона: %1$s %2$s</string>
-    <string name="pressure_description_waiting">Давление на высоте телефона пока неизвестно</string>
-    <string name="status_description">Состояние: %1$s.</string>
 
     <string name="sensor_missing_title">На телефоне нет датчика давления</string>
     <string name="sensor_missing_text">Это приложение берёт давление только со встроенного барометра. Без него я не могу измерять давление и не буду подменять его данными из интернета или прогнозом погоды.</string>
