@@ -17,6 +17,9 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -66,7 +69,16 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private AlertState lastCardState;
     private final ExecutorService summaryExecutor = Executors.newSingleThreadExecutor();
     private volatile int summaryGeneration;
+    private boolean compactSpacing;
+    private int compactSavedContentPx;
+    private int compactSavedViewportPx;
+    private final ViewTreeObserver.OnGlobalLayoutListener spacingLayoutListener =
+            this::adjustSpacingToViewport;
 
+    private ScrollView mainScroll;
+    private View contentRoot;
+    private View appTitle;
+    private View cardContent;
     private View mainContent;
     private View topBar;
     private View bottomBar;
@@ -128,6 +140,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     }
 
     private void bindViews() {
+        mainScroll = findViewById(R.id.mainScroll);
+        contentRoot = findViewById(R.id.contentRoot);
+        appTitle = findViewById(R.id.appTitle);
+        cardContent = findViewById(R.id.cardContent);
         mainContent = findViewById(R.id.mainContent);
         topBar = findViewById(R.id.topBar);
         bottomBar = findViewById(R.id.bottomBar);
@@ -159,6 +175,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         makeActiveRow(lastChange);
         makeActiveRow(statusExplanation);
         makeActiveRow(notificationWarning);
+        mainScroll.getViewTreeObserver().addOnGlobalLayoutListener(spacingLayoutListener);
     }
 
     /**
@@ -216,6 +233,12 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         handler.removeCallbacks(ticker);
         summaryGeneration++;
         summaryExecutor.shutdownNow();
+        if (mainScroll != null) {
+            ViewTreeObserver observer = mainScroll.getViewTreeObserver();
+            if (observer.isAlive()) {
+                observer.removeOnGlobalLayoutListener(spacingLayoutListener);
+            }
+        }
         super.onDestroy();
     }
 
@@ -487,6 +510,90 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private static boolean sameDay(Calendar a, Calendar b) {
         return a.get(Calendar.YEAR) == b.get(Calendar.YEAR)
                 && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
+    }
+
+    /**
+     * Если содержимое карточки перестало помещаться в видимую область,
+     * автоматически уменьшаем только вертикальные промежутки и поля. Размеры
+     * текста, минимальные высоты активных строк и кнопок не меняются. В режиме
+     * слабовидящих отступы не уплотняются: там по-прежнему помогает прокрутка.
+     */
+    private void adjustSpacingToViewport() {
+        if (!hasSensor || mainScroll == null || mainContent == null
+                || contentRoot == null || Prefs.isLowVision(this)) {
+            return;
+        }
+        if (mainContent.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        int available = mainScroll.getHeight();
+        int needed = contentRoot.getPaddingTop() + mainContent.getHeight()
+                + contentRoot.getPaddingBottom();
+        if (available <= 0 || needed <= 0) {
+            return;
+        }
+        if (!compactSpacing) {
+            if (needed <= available) {
+                return;
+            }
+            applyCompactSpacing(true);
+        } else {
+            int normalNeeded = needed + compactSavedContentPx;
+            int normalAvailable = available - compactSavedViewportPx;
+            if (normalNeeded + Ui.dp(this, 8) <= normalAvailable) {
+                applyCompactSpacing(false);
+            }
+        }
+    }
+
+    private void applyCompactSpacing(boolean compact) {
+        int contentSaved = 0;
+        int viewportSaved = 0;
+
+        viewportSaved += setVerticalPadding(appTitle, 12, 0, 6, 0, compact);
+        viewportSaved += setVerticalPadding(topBar, 12, 8, 6, 4, compact);
+        viewportSaved += setVerticalPadding(bottomBar, 8, 12, 4, 6, compact);
+
+        contentSaved += setVerticalPadding(contentRoot, 8, 8, 4, 4, compact);
+        contentSaved += setTopMargin(statusCard, 16, 8, compact);
+        contentSaved += setCardVerticalPadding(compact);
+        contentSaved += setTopMargin(statusTitle, 8, 4, compact);
+        contentSaved += setTopMargin(altitudeNormText, 8, 4, compact);
+        contentSaved += setTopMargin(trendHeading, 16, 8, compact);
+        contentSaved += setTopMargin(trendOneHour, 8, 4, compact);
+        contentSaved += setTopMargin(trendThreeHours, 4, 2, compact);
+        contentSaved += setTopMargin(daySummaryChange, 12, 6, compact);
+        contentSaved += setTopMargin(lastChange, 8, 4, compact);
+        contentSaved += setTopMargin(statusExplanation, 16, 8, compact);
+        contentSaved += setTopMargin(notificationWarning, 12, 6, compact);
+        contentSaved += setTopMargin(openNotificationSettingsButton, 8, 4, compact);
+
+        compactSpacing = compact;
+        compactSavedContentPx = compact ? contentSaved : 0;
+        compactSavedViewportPx = compact ? viewportSaved : 0;
+        mainScroll.requestLayout();
+    }
+
+    private int setVerticalPadding(View view, int normalTop, int normalBottom,
+                                   int compactTop, int compactBottom, boolean compact) {
+        int top = Ui.dp(this, compact ? compactTop : normalTop);
+        int bottom = Ui.dp(this, compact ? compactBottom : normalBottom);
+        view.setPadding(view.getPaddingLeft(), top, view.getPaddingRight(), bottom);
+        return Ui.dp(this, normalTop) + Ui.dp(this, normalBottom) - top - bottom;
+    }
+
+    private int setTopMargin(View view, int normalDp, int compactDp, boolean compact) {
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
+        lp.topMargin = Ui.dp(this, compact ? compactDp : normalDp);
+        view.setLayoutParams(lp);
+        return Ui.dp(this, normalDp) - lp.topMargin;
+    }
+
+    private int setCardVerticalPadding(boolean compact) {
+        int top = Ui.dp(this, compact ? 12 : 20);
+        cardContent.setPadding(cardContent.getPaddingLeft(), top,
+                cardContent.getPaddingRight(), top);
+        return 2 * (Ui.dp(this, 20) - top);
     }
 
     private void refreshUi() {
