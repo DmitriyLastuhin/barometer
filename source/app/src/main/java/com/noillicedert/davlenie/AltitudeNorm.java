@@ -37,13 +37,25 @@ public final class AltitudeNorm {
                 * Math.pow(1.0 - 2.25577e-5 * altitudeMeters, 5.25588);
     }
 
-    /** Классификация давления относительно стандартного для высоты. */
-    public static State classify(double actualHpa, double altitudeMeters) {
-        double expected = standardHpa(altitudeMeters);
-        if (!Double.isFinite(actualHpa) || Double.isNaN(expected)) {
+    /** Приводит измеренное на высоте давление к уровню моря, гПа. */
+    public static double seaLevelHpa(double stationHpa, double altitudeMeters) {
+        if (!Double.isFinite(stationHpa) || stationHpa <= 0.0
+                || !isPlausibleAltitude(altitudeMeters)) {
+            return Double.NaN;
+        }
+        double ratio = Math.pow(1.0 - 2.25577e-5 * altitudeMeters, 5.25588);
+        if (!Double.isFinite(ratio) || ratio <= 0.0) {
+            return Double.NaN;
+        }
+        return stationHpa / ratio;
+    }
+
+    /** Классификация давления, уже приведённого к уровню моря. */
+    public static State classifySeaLevel(double seaLevelHpa) {
+        if (!Double.isFinite(seaLevelHpa)) {
             return null;
         }
-        double deviation = actualHpa - expected;
+        double deviation = seaLevelHpa - STANDARD_SEA_LEVEL_HPA;
         if (deviation > NORMAL_BAND_HPA) {
             return State.ABOVE;
         }
@@ -51,5 +63,10 @@ public final class AltitudeNorm {
             return State.BELOW;
         }
         return State.NORMAL;
+    }
+
+    /** Классификация давления относительно стандартного для высоты. */
+    public static State classify(double actualHpa, double altitudeMeters) {
+        return classifySeaLevel(seaLevelHpa(actualHpa, altitudeMeters));
     }
 }
