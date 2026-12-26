@@ -15,10 +15,8 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
-import android.view.HapticFeedbackConstants;
+import android.view.Gravity;
 import android.view.View;
-import android.view.accessibility.AccessibilityEvent;
-import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -138,43 +136,34 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         helpButton = findViewById(R.id.helpButton);
         notificationWarning = findViewById(R.id.notificationWarning);
         openNotificationSettingsButton = findViewById(R.id.openNotificationSettingsButton);
-        makeFocusTactile(findViewById(R.id.appTitle), true);
-        makeFocusTactile(statusTitle, false);
-        makeFocusTactile(pressureValue, false);
-        makeFocusTactile(altitudeNormText, false);
-        makeFocusTactile(updatedAt, false);
-        makeFocusTactile(trendHeading, true);
-        makeFocusTactile(trendOneHour, false);
-        makeFocusTactile(trendThreeHours, false);
-        makeFocusTactile(statusExplanation, false);
-        makeFocusTactile(notificationWarning, false);
+        Ui.markAsAccessibilityHeading(trendHeading);
+        makeActiveRow(statusTitle);
+        makeActiveRow(pressureValue);
+        makeActiveRow(altitudeNormText);
+        makeActiveRow(updatedAt);
+        makeActiveRow(trendHeading);
+        makeActiveRow(trendOneHour);
+        makeActiveRow(trendThreeHours);
+        makeActiveRow(statusExplanation);
+        makeActiveRow(notificationWarning);
     }
 
     /**
-     * Даёт короткий тактильный отклик, когда TalkBack устанавливает
-     * accessibility-фокус на строку. Двойное касание ничего не делает:
-     * действия у строки нет. Для заголовка дополнительно задаётся роль heading.
+     * Строка остаётся активным элементом для TalkBack: у неё есть ripple,
+     * увеличенная область и тактильный отклик при переходе. Обработчик нажатия
+     * намеренно не назначается: двойное касание не выполняет никакого действия.
      */
-    private void makeFocusTactile(TextView view, boolean isHeading) {
-        view.setAccessibilityHeading(isHeading);
-        view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host,
-                                                          AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                if (isHeading) {
-                    info.setHeading(true);
-                }
-            }
-
-            @Override
-            public void sendAccessibilityEvent(View host, int eventType) {
-                super.sendAccessibilityEvent(host, eventType);
-                if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) {
-                    host.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
-                }
-            }
-        });
+    private void makeActiveRow(TextView view) {
+        TypedValue background = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground,
+                background, true)) {
+            view.setBackgroundResource(background.resourceId);
+        }
+        view.setGravity(Gravity.CENTER_VERTICAL);
+        view.setMinHeight(Math.round(48f * getResources()
+                .getDisplayMetrics().density));
+        view.setFocusable(true);
+        view.setClickable(true);
     }
 
     @Override
