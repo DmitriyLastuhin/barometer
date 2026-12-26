@@ -15,6 +15,8 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -136,6 +138,35 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         notificationWarning = findViewById(R.id.notificationWarning);
         openNotificationSettingsButton = findViewById(R.id.openNotificationSettingsButton);
         Ui.markAsAccessibilityHeading(trendHeading);
+        makeRepeatable(statusTitle);
+        makeRepeatable(pressureValue);
+        makeRepeatable(altitudeNormText);
+        makeRepeatable(updatedAt);
+        makeRepeatable(trendHeading);
+        makeRepeatable(trendOneHour);
+        makeRepeatable(trendThreeHours);
+        makeRepeatable(statusExplanation);
+        makeRepeatable(notificationWarning);
+    }
+
+    /**
+     * Текстовая строка становится активным элементом: TalkBack даёт тактильный
+     * отклик при переходе, а двойное касание повторяет именно эту строку.
+     */
+    private void makeRepeatable(TextView view) {
+        TypedValue background = new TypedValue();
+        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground,
+                background, true)) {
+            view.setBackgroundResource(background.resourceId);
+        }
+        view.setGravity(Gravity.CENTER_VERTICAL);
+        view.setMinHeight(Math.round(48f * getResources()
+                .getDisplayMetrics().density));
+        view.setFocusable(true);
+        view.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
+            v.announceForAccessibility(view.getText());
+        });
     }
 
     @Override
