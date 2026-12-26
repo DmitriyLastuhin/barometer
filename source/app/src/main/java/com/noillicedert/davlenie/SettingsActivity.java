@@ -209,13 +209,16 @@ public final class SettingsActivity extends BaseActivity {
     private void updateSensitivityLabels() {
         ((RadioButton) findViewById(R.id.sensitivityHigh)).setText(getString(
                 R.string.sensitivity_high,
-                AlertTexts.valueWithUnit(this, Sensitivity.HIGH.critical3h)));
+                AlertTexts.valueWithUnit(this, Sensitivity.HIGH.critical3h),
+                AlertTexts.valueWithUnit(this, Sensitivity.HIGH.critical1h)));
         ((RadioButton) findViewById(R.id.sensitivityStandard)).setText(getString(
                 R.string.sensitivity_standard,
-                AlertTexts.valueWithUnit(this, Sensitivity.STANDARD.critical3h)));
+                AlertTexts.valueWithUnit(this, Sensitivity.STANDARD.critical3h),
+                AlertTexts.valueWithUnit(this, Sensitivity.STANDARD.critical1h)));
         ((RadioButton) findViewById(R.id.sensitivityStrong)).setText(getString(
                 R.string.sensitivity_strong,
-                AlertTexts.valueWithUnit(this, Sensitivity.STRONG.critical3h)));
+                AlertTexts.valueWithUnit(this, Sensitivity.STRONG.critical3h),
+                AlertTexts.valueWithUnit(this, Sensitivity.STRONG.critical1h)));
     }
 
     private void onTestClicked() {

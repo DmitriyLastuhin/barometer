@@ -48,9 +48,8 @@ public final class HelpActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_help);
-        // Как в «Прогнозе транспорта»: у прокручиваемой справки нет
-        // отдельного pane title и семантических «heading» у разделов.
-        // Иначе TalkBack фокусирует контейнер/заголовки вместо текста целиком.
+        // У прокручиваемой справки нет отдельного pane title — иначе TalkBack
+        // фокусирует весь контейнер. Заголовки разделов ниже размечены как heading.
         setUpScreen(R.string.help_title, false);
 
         ((MaterialButton) findViewById(R.id.backButton)).setOnClickListener(v -> finish());
@@ -122,9 +121,9 @@ public final class HelpActivity extends BaseActivity {
     private String versionName() {
         try {
             PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
-            return info.versionName == null ? "2.3" : info.versionName;
+            return info.versionName == null ? "неизвестна" : info.versionName;
         } catch (PackageManager.NameNotFoundException e) {
-            return "2.3";
+            return "неизвестна";
         }
     }
 
