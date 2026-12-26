@@ -52,6 +52,7 @@ public final class HelpActivity extends BaseActivity {
         setUpScreen(R.string.help_title, false);
 
         ((MaterialButton) findViewById(R.id.backButton)).setOnClickListener(v -> finish());
+        Ui.makeActiveText(findViewById(R.id.helpTitle));
         ((TextView) findViewById(R.id.versionText))
                 .setText(getString(R.string.version, versionName()));
 
@@ -76,8 +77,8 @@ public final class HelpActivity extends BaseActivity {
                     LinearLayout.LayoutParams.WRAP_CONTENT));
         }
 
-        // Все текстовые блоки справки, кроме заголовков: единый проход по
-        // содержимому, чтобы новые разделы и ссылки не остались без обработки.
+        // Все текстовые блоки справки: сначала ссылки, затем активный элемент
+        // TalkBack без собственного действия. Заголовки сохраняют роль heading.
         linkifyNonHeadingText(findViewById(R.id.contentRoot));
     }
 
@@ -87,6 +88,9 @@ public final class HelpActivity extends BaseActivity {
             if (!text.isAccessibilityHeading()) {
                 Links.makeClickable(text);
             }
+            // Активный элемент нужен для тактильного отклика TalkBack.
+            // Обработчик нажатия не назначаем: у текста справки нет действия.
+            Ui.makeActiveText(text);
             return;
         }
         if (view instanceof ViewGroup) {

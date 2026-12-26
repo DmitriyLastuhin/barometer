@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
@@ -36,6 +37,25 @@ public final class Ui {
                 info.setHeading(true);
             }
         });
+    }
+
+    /**
+     * Делает текстовый блок активным элементом TalkBack: ripple, область не
+     * меньше 48dp, clickable/focusable для тактильного отклика при переходе.
+     * Обработчик нажатия намеренно не назначается — собственного действия нет.
+     */
+    public static void makeActiveText(TextView view) {
+        TypedValue background = new TypedValue();
+        Context context = view.getContext();
+        if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground,
+                background, true)) {
+            view.setBackgroundResource(background.resourceId);
+        }
+        view.setGravity(Gravity.CENTER_VERTICAL);
+        view.setMinHeight(dp(context, 48));
+        view.setFocusable(true);
+        view.setClickable(true);
+        view.setScreenReaderFocusable(true);
     }
 
     /** Единый формат времени для русского интерфейса: 19:45, без AM/PM. */

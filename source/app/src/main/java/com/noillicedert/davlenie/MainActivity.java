@@ -15,7 +15,6 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -154,16 +153,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
      * намеренно не назначается: двойное касание не выполняет никакого действия.
      */
     private void makeActiveRow(TextView view) {
-        TypedValue background = new TypedValue();
-        if (getTheme().resolveAttribute(android.R.attr.selectableItemBackground,
-                background, true)) {
-            view.setBackgroundResource(background.resourceId);
-        }
-        view.setGravity(Gravity.CENTER_VERTICAL);
-        view.setMinHeight(Math.round(48f * getResources()
-                .getDisplayMetrics().density));
-        view.setFocusable(true);
-        view.setClickable(true);
+        Ui.makeActiveText(view);
     }
 
     @Override
