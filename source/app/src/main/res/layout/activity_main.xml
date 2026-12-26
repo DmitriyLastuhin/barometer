@@ -117,21 +117,21 @@
                         android:padding="20dp">
 
                         <TextView
-                            android:id="@+id/statusTitle"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:screenReaderFocusable="true"
-                            android:text="@string/status_waiting_title"
-                            android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
-
-                        <TextView
                             android:id="@+id/pressureValue"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
                             android:screenReaderFocusable="true"
                             android:text="@string/status_waiting_value"
                             android:textAppearance="@style/TextAppearance.Davlenie.Pressure" />
+
+                        <TextView
+                            android:id="@+id/statusTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:screenReaderFocusable="true"
+                            android:text="@string/status_waiting_title"
+                            android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
 
                         <TextView
                             android:id="@+id/altitudeNormText"
