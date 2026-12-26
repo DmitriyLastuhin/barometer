@@ -80,7 +80,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private TextView trendHeading;
     private TextView trendOneHour;
     private TextView trendThreeHours;
-    private TextView daySummaryRange;
     private TextView daySummaryChange;
     private TextView lastChange;
     private MaterialButton monitorButton;
@@ -143,7 +142,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         trendHeading = findViewById(R.id.trendHeading);
         trendOneHour = findViewById(R.id.trendOneHour);
         trendThreeHours = findViewById(R.id.trendThreeHours);
-        daySummaryRange = findViewById(R.id.daySummaryRange);
         daySummaryChange = findViewById(R.id.daySummaryChange);
         lastChange = findViewById(R.id.lastChange);
         monitorButton = findViewById(R.id.monitorButton);
@@ -160,7 +158,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         makeActiveRow(trendHeading);
         makeActiveRow(trendOneHour);
         makeActiveRow(trendThreeHours);
-        makeActiveRow(daySummaryRange);
         makeActiveRow(daySummaryChange);
         makeActiveRow(lastChange);
         makeActiveRow(statusExplanation);
@@ -438,26 +435,11 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private void applySummary(DaySummary day, LastNotableChange change,
                               boolean hasSamples, long now) {
         if (day == null) {
-            setVisibilityIfChanged(daySummaryRange, View.GONE);
             setVisibilityIfChanged(daySummaryChange, View.GONE);
         } else {
-            String range;
-            if (day.count == 1) {
-                range = getString(R.string.daily_summary_single,
-                        AlertTexts.valueWithUnit(this, day.minHpa),
-                        whenText(day.minAtMs, now, false));
-            } else {
-                range = getString(R.string.daily_summary_range,
-                        AlertTexts.valueWithUnit(this, day.minHpa),
-                        whenText(day.minAtMs, now, false),
-                        AlertTexts.valueWithUnit(this, day.maxHpa),
-                        whenText(day.maxAtMs, now, false));
-            }
             String changeText = getString(R.string.history_summary_change,
                     AlertTexts.sentenceDelta(this, day.changeHpa()));
-            setTextIfChanged(daySummaryRange, range);
             setTextIfChanged(daySummaryChange, changeText);
-            setVisibilityIfChanged(daySummaryRange, View.VISIBLE);
             setVisibilityIfChanged(daySummaryChange, View.VISIBLE);
         }
 
@@ -476,25 +458,24 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             String window = getString(change.windowHours == 1
                     ? R.string.window_hour : R.string.window_three_hours);
             String text = getString(template,
-                    whenText(change.detectedAtMs, now, true), amount) + " " + window + ".";
+                    whenText(change.detectedAtMs, now), amount) + " " + window + ".";
             setTextIfChanged(lastChange, text);
             setVisibilityIfChanged(lastChange, View.VISIBLE);
         }
     }
 
     /**
-     * Метка времени для строк главного экрана. «в 04:10» — для сегодняшних
-     * моментов в сводке; «сегодня в 04:10» — для события. Вчера и более
-     * ранние дни называются явно.
+     * Метка времени для последнего заметного изменения: «сегодня в 04:10»,
+     * «вчера в 18:40» или «23 декабря в 18:40».
      */
-    private String whenText(long timestampMs, long nowMs, boolean nameToday) {
+    private String whenText(long timestampMs, long nowMs) {
         Calendar now = Calendar.getInstance();
         now.setTimeInMillis(nowMs);
         Calendar then = Calendar.getInstance();
         then.setTimeInMillis(timestampMs);
         String time = Ui.formatTime(timestampMs);
         if (sameDay(now, then)) {
-            return getString(nameToday ? R.string.when_today : R.string.when_today_short, time);
+            return getString(R.string.when_today, time);
         }
         Calendar yesterday = (Calendar) now.clone();
         yesterday.add(Calendar.DAY_OF_YEAR, -1);
