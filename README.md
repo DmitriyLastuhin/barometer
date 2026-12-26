@@ -156,6 +156,8 @@ Copyright © 2026 DmitriyLastuhin.
 
 Итоговый подписанный APK лежит в [`dist/barometer-3.2.apk`](dist/barometer-3.2.apk) и приложен к [GitHub Releases](https://github.com/DmitriyLastuhin/barometer/releases/latest). Он подписан ключом пользователя `dmitriylastuhin` через APK Signature Scheme v3 с цепочкой ротации от старого ключа `davlenie`. Ключи, `keystore.properties` и файл цепочки в репозиторий не входят. Сборка из исходного кода без этих файлов подписывается отладочным ключом и не предназначена для обновления уже установленного приложения.
 
+Бета-сборки сохраняются локально в `betas/` с латинскими именами файлов: `barometer-beta-42.apk`. Внутреннее `versionName` при этом остаётся русским — «бета-42»; `sign-release.ps1` транслитерирует только префикс имени файла (`бета-` → `beta-`). Это избавляет командную строку, ссылки и инструменты от кириллицы в путях.
+
 SHA-256 готового файла: `4b267242815c39d6da339f3dd8d73b46f4dbb318e35a149ab9f14c5a36ce05f1` (он же записан в `dist/SHA256SUMS.txt`). Подпись — APK Signature Scheme v3 с ротацией: итоговый сертификат `CN=DmitriLastuhin`, в цепочке также старый сертификат `CN=Davlenie`.
 
 Установка на подключённый телефон:
