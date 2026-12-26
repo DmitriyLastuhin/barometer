@@ -97,13 +97,13 @@ public final class NotificationHelper {
         PendingIntent stopPi = PendingIntent.getService(c, 2, stop,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String monitorText = monitorText(c);
+        MonitorContent monitor = monitorContent(c);
         return new NotificationCompat.Builder(c, CH_MONITOR)
                 .setSmallIcon(R.drawable.ic_stat_pressure)
                 .setColor(ContextCompat.getColor(c, R.color.primary))
-                .setContentTitle(c.getString(R.string.monitor_notification_title))
-                .setContentText(monitorText)
-                .setStyle(new NotificationCompat.BigTextStyle().bigText(monitorText))
+                .setContentTitle(monitor.title)
+                .setContentText(monitor.text)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(monitor.bigText))
                 .setContentIntent(content)
                 .setOngoing(true)
                 .setShowWhen(false)
@@ -118,14 +118,40 @@ public final class NotificationHelper {
                 .build();
     }
 
-    private static String monitorText(Context c) {
+    private static MonitorContent monitorContent(Context c) {
+        String title = c.getString(R.string.monitor_notification_title);
+        long now = System.currentTimeMillis();
         TrendSnapshot snapshot = PressureEngine.get(c)
-                .getSnapshot(System.currentTimeMillis());
+                .getSnapshot(now);
         if (!snapshot.hasReading()) {
-            return c.getString(R.string.monitor_notification_no_pressure);
+            String noPressure = c.getString(R.string.monitor_notification_no_pressure);
+            return new MonitorContent(title, noPressure, noPressure);
         }
-        return c.getString(R.string.monitor_notification_pressure,
-                AlertTexts.valueWithUnit(c, snapshot.latestHpa));
+        String pressure = AlertTexts.valueWithUnit(c, snapshot.latestHpa);
+        String time = Ui.formatTime(snapshot.latestTimestampMs);
+        if (snapshot.latestAgeMs(now) > PressureEngine.STALE_AFTER_MS) {
+            String text = c.getString(R.string.monitor_notification_stale, time);
+            String details = text + "\n"
+                    + c.getString(R.string.monitor_notification_pressure, pressure);
+            return new MonitorContent(title, text, details);
+        }
+        String text = c.getString(R.string.monitor_notification_pressure_at, pressure, time);
+        String details = text + "\n"
+                + AlertTexts.mainTrendHour(c, snapshot.delta1h) + "\n"
+                + AlertTexts.mainTrendThreeHours(c, snapshot.delta3h);
+        return new MonitorContent(title, text, details);
+    }
+
+    private static final class MonitorContent {
+        final String title;
+        final String text;
+        final String bigText;
+
+        MonitorContent(String title, String text, String bigText) {
+            this.title = title;
+            this.text = text;
+            this.bigText = bigText;
+        }
     }
 
     /** Обновляет постоянное уведомление после нового показания или смены единиц. */

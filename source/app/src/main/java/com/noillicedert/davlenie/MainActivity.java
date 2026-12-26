@@ -42,7 +42,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private static final int REQUEST_NOTIFICATIONS = 1001;
     private static final int REQUEST_LOCATION_NORM = 1004;
     private static final long SENSOR_PERIOD_US = 5_000_000L;
-    private static final long STALE_AFTER_MS = 2L * 60L * 1000L;
     private static final long UI_TICK_MS = 5_000L;
     // После запуска и возврата с другого экрана слушатель датчика только что
     // зарегистрирован. Даём ему время ответить, прежде чем называть показания
@@ -610,7 +609,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         String pressureText;
 
         boolean stale = snapshot.hasReading()
-                && snapshot.latestAgeMs(now) > STALE_AFTER_MS;
+                && snapshot.latestAgeMs(now) > PressureEngine.STALE_AFTER_MS;
         String altitudeLine = buildAltitudeText();
         if (!snapshot.hasReading()) {
             title = getString(R.string.status_waiting_title);

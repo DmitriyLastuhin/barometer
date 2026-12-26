@@ -15,6 +15,8 @@ import java.util.List;
  */
 public final class PressureEngine {
     public static final long RECORD_INTERVAL_MS = 28_000L;
+    /** После этого простоя последнее показание считается устаревшим. */
+    public static final long STALE_AFTER_MS = 2L * 60L * 1000L;
     // В фоне показания приходят раз в 15 минут. Разрывом считаем пропуск
     // нескольких плановых проверок подряд, а не обычный пятнадцатиминутный шаг.
     public static final long GAP_RESET_MS = 60L * 60L * 1000L;

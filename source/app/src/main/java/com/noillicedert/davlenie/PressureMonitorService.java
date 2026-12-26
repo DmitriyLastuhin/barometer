@@ -7,7 +7,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationManagerCompat;
@@ -26,6 +28,8 @@ public final class PressureMonitorService extends Service {
     private PressureEngine engine;
     private boolean started;
     private static volatile PressureMonitorService running;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable staleNotificationCheck = this::checkStaleNotification;
 
     @Override
     public void onCreate() {
@@ -60,6 +64,7 @@ public final class PressureMonitorService extends Service {
         }
         if (!Prefs.isMonitoringEnabled(this)) {
             PressureSampleScheduler.cancel(this);
+            handler.removeCallbacks(staleNotificationCheck);
             stopSelf(startId);
             return START_NOT_STICKY;
         }
@@ -88,9 +93,11 @@ public final class PressureMonitorService extends Service {
         } else {
             startForeground(NotificationHelper.MONITOR_ID, notification);
         }
+        scheduleStaleNotificationCheck();
     }
 
     private void stopMonitoringAndSelf() {
+        handler.removeCallbacks(staleNotificationCheck);
         if (started) {
             engine.stopMonitoringSession();
             started = false;
@@ -112,6 +119,7 @@ public final class PressureMonitorService extends Service {
 
     @Override
     public void onDestroy() {
+        handler.removeCallbacks(staleNotificationCheck);
         if (running == this) {
             running = null;
         }
@@ -124,5 +132,42 @@ public final class PressureMonitorService extends Service {
             stopForeground(STOP_FOREGROUND_REMOVE);
         }
         super.onDestroy();
+    }
+
+    /**
+     * Через две минуты без новых показаний возвращает в уведомление
+     * состояние «Датчик не отвечает» с временем последнего обновления.
+     * Пока устройство спит в Doze, сообщение обработчика может прийти
+     * с задержкой — тогда текст обновится при ближайшем пробуждении.
+     */
+    private void checkStaleNotification() {
+        if (engine == null || !Prefs.isMonitoringEnabled(this)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        TrendSnapshot snapshot = engine.getSnapshot(now);
+        if (snapshot.hasReading()
+                && snapshot.latestAgeMs(now) > PressureEngine.STALE_AFTER_MS) {
+            startInForeground();
+        } else {
+            scheduleStaleNotificationCheck();
+        }
+    }
+
+    private void scheduleStaleNotificationCheck() {
+        handler.removeCallbacks(staleNotificationCheck);
+        if (engine == null || !Prefs.isMonitoringEnabled(this)) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        TrendSnapshot snapshot = engine.getSnapshot(now);
+        if (!snapshot.hasReading()) {
+            return;
+        }
+        long remaining = PressureEngine.STALE_AFTER_MS - snapshot.latestAgeMs(now);
+        if (remaining <= 0L) {
+            return;
+        }
+        handler.postDelayed(staleNotificationCheck, remaining + 1_000L);
     }
 }
