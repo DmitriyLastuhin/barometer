@@ -23,8 +23,8 @@ android {
         applicationId = "com.noillicedert.davlenie"
         minSdk = 29
         targetSdk = 37
-        versionCode = 53
-        versionName = "бета-52"
+        versionCode = 54
+        versionName = "бета-53"
     }
 
     signingConfigs {
@@ -68,6 +68,7 @@ android {
 dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("androidx.core:core:1.20.0")
+    implementation("androidx.drawerlayout:drawerlayout:1.2.0")
     implementation("com.google.android.material:material:1.14.0")
 
     testImplementation("junit:junit:4.13.2")

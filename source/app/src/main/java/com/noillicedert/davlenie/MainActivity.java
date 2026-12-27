@@ -19,12 +19,19 @@ import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.graphics.Insets;
+import androidx.core.view.GravityCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -75,12 +82,12 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             this::adjustSpacingToViewport;
 
     private ScrollView mainScroll;
+    private View rootContent;
     private View contentRoot;
     private View appTitle;
     private View cardContent;
     private View mainContent;
     private View topBar;
-    private View bottomBar;
     private View sensorMissing;
     private MaterialCardView statusCard;
     private TextView statusTitle;
@@ -93,9 +100,16 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private TextView daySummaryChange;
     private TextView lastChange;
     private MaterialButton monitorButton;
-    private MaterialButton historyButton;
-    private MaterialButton settingsButton;
-    private MaterialButton helpButton;
+    private DrawerLayout drawerLayout;
+    private View menuDrawer;
+    private MaterialButton menuButton;
+    private MaterialButton menuHistory;
+    private MaterialButton menuSettings;
+    private MaterialButton menuSensorInfo;
+    private MaterialButton menuAbout;
+    private OnBackPressedCallback drawerBackCallback;
+    private boolean drawerItemSelected;
+    private View drawerReturnFocus;
     private TextView notificationWarning;
     private MaterialButton openNotificationSettingsButton;
 
@@ -121,17 +135,16 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         monitorButton.setOnClickListener(v -> onMonitorButton());
         openNotificationSettingsButton.setOnClickListener(v -> openNotificationSettings());
-        historyButton.setOnClickListener(v ->
-                startActivity(new Intent(this, HistoryActivity.class)));
-        settingsButton.setOnClickListener(v ->
-                startActivity(new Intent(this, SettingsActivity.class)));
-        helpButton.setOnClickListener(v ->
-                startActivity(new Intent(this, HelpActivity.class)));
+        menuButton.setOnClickListener(v -> openMenu());
+        menuHistory.setOnClickListener(v -> openFromMenu(new Intent(this, HistoryActivity.class)));
+        menuSettings.setOnClickListener(v -> openFromMenu(new Intent(this, SettingsActivity.class)));
+        menuSensorInfo.setOnClickListener(v -> openFromMenu(new Intent(this, SensorInfoActivity.class)));
+        menuAbout.setOnClickListener(v -> openFromMenu(new Intent(this, HelpActivity.class)));
+        setUpDrawer();
 
         if (!hasSensor) {
             mainContent.setVisibility(View.GONE);
-            topBar.setVisibility(View.GONE);
-            bottomBar.setVisibility(View.GONE);
+            monitorButton.setVisibility(View.GONE);
             sensorMissing.setVisibility(View.VISIBLE);
         } else if (!Prefs.sawOnboarding(this)) {
             showOnboarding();
@@ -140,12 +153,12 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
     private void bindViews() {
         mainScroll = findViewById(R.id.mainScroll);
+        rootContent = findViewById(R.id.root);
         contentRoot = findViewById(R.id.contentRoot);
         appTitle = findViewById(R.id.appTitle);
         cardContent = findViewById(R.id.cardContent);
         mainContent = findViewById(R.id.mainContent);
         topBar = findViewById(R.id.topBar);
-        bottomBar = findViewById(R.id.bottomBar);
         sensorMissing = findViewById(R.id.sensorMissing);
         statusCard = findViewById(R.id.statusCard);
         statusTitle = findViewById(R.id.statusTitle);
@@ -158,12 +171,24 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         daySummaryChange = findViewById(R.id.daySummaryChange);
         lastChange = findViewById(R.id.lastChange);
         monitorButton = findViewById(R.id.monitorButton);
-        historyButton = findViewById(R.id.historyButton);
-        settingsButton = findViewById(R.id.settingsButton);
-        helpButton = findViewById(R.id.helpButton);
+        drawerLayout = findViewById(R.id.drawerLayout);
+        menuDrawer = findViewById(R.id.menuDrawer);
+        menuButton = findViewById(R.id.menuButton);
+        menuHistory = findViewById(R.id.menuHistory);
+        menuSettings = findViewById(R.id.menuSettings);
+        menuSensorInfo = findViewById(R.id.menuSensorInfo);
+        menuAbout = findViewById(R.id.menuAbout);
         notificationWarning = findViewById(R.id.notificationWarning);
         openNotificationSettingsButton = findViewById(R.id.openNotificationSettingsButton);
         Ui.markAsAccessibilityHeading(trendHeading);
+        Ui.markAsAccessibilityHeading((TextView) findViewById(R.id.menuTitle));
+        ViewCompat.setOnApplyWindowInsetsListener(menuDrawer, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(0, bars.top, 0, bars.bottom);
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(menuDrawer);
         makeActiveRow(statusTitle);
         makeActiveRow(pressureValue);
         makeActiveRow(altitudeNormText);
@@ -184,6 +209,88 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
      */
     private void makeActiveRow(TextView view) {
         Ui.makeActiveText(view);
+    }
+
+    private void setUpDrawer() {
+        drawerBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                drawerLayout.closeDrawer(GravityCompat.START);
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, drawerBackCallback);
+        drawerLayout.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+            @Override
+            public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
+                if (slideOffset > 0f) {
+                    // Пока ящик открыт, TalkBack не должен уходить на карточку
+                    // под ним, даже если анимация ещё не закончилась.
+                    rootContent.setImportantForAccessibility(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                    if (drawerBackCallback != null) {
+                        drawerBackCallback.setEnabled(true);
+                    }
+                    if (!drawerItemSelected && drawerReturnFocus == null) {
+                        drawerReturnFocus = menuButton;
+                    }
+                }
+            }
+
+            @Override
+            public void onDrawerOpened(@NonNull View drawerView) {
+                rootContent.setImportantForAccessibility(
+                        View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                if (drawerBackCallback != null) {
+                    drawerBackCallback.setEnabled(true);
+                }
+                // TalkBack сразу попадает на первый пункт, а не ищет меню свайпами.
+                final View first = menuHistory;
+                first.post(() -> {
+                    first.requestFocus();
+                    ViewCompat.performAccessibilityAction(first,
+                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                });
+            }
+
+            @Override
+            public void onDrawerClosed(@NonNull View drawerView) {
+                rootContent.setImportantForAccessibility(
+                        View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                if (drawerBackCallback != null) {
+                    drawerBackCallback.setEnabled(false);
+                }
+                boolean selected = drawerItemSelected;
+                drawerItemSelected = false;
+                View target = drawerReturnFocus;
+                drawerReturnFocus = null;
+                if (selected || target == null || !target.isShown()) {
+                    return;
+                }
+                target.post(() -> {
+                    target.requestFocus();
+                    ViewCompat.performAccessibilityAction(target,
+                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                });
+            }
+        });
+    }
+
+    private void openMenu() {
+        drawerItemSelected = false;
+        drawerReturnFocus = menuButton;
+        rootContent.setImportantForAccessibility(
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        drawerLayout.openDrawer(GravityCompat.START);
+    }
+
+    /**
+     * Пункт выбран: закрываем ящик без анимации, чтобы он не остался открытым
+     * после возврата с другого экрана, и не возвращаем на него фокус TalkBack.
+     */
+    private void openFromMenu(Intent intent) {
+        drawerItemSelected = true;
+        drawerLayout.closeDrawer(GravityCompat.START, false);
+        startActivity(intent);
     }
 
     @Override
@@ -551,7 +658,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         viewportSaved += setVerticalPadding(appTitle, 12, 0, 6, 0, compact);
         viewportSaved += setVerticalPadding(topBar, 12, 8, 6, 4, compact);
-        viewportSaved += setVerticalPadding(bottomBar, 8, 12, 4, 6, compact);
 
         contentSaved += setVerticalPadding(contentRoot, 8, 8, 4, 4, compact);
         contentSaved += setTopMargin(statusCard, 16, 8, compact);
@@ -688,12 +794,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 ? R.string.monitor_button_stop : R.string.monitor_button_start));
         setContentDescriptionIfChanged(monitorButton, getString(monitoringOn
                 ? R.string.monitor_button_stop : R.string.monitor_button_start));
-        setContentDescriptionIfChanged(historyButton,
-                getString(R.string.history_button_description));
-        setContentDescriptionIfChanged(settingsButton,
-                getString(R.string.settings_button_description));
-        setContentDescriptionIfChanged(helpButton,
-                getString(R.string.help_button_description));
 
         boolean notificationsDenied = !MonitorController.hasNotificationPermission(this);
         setVisibilityIfChanged(notificationWarning,
