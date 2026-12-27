@@ -42,18 +42,6 @@
             android:text="@string/section_screen_accessibility"
             android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
 
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/lowVisionSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:minHeight="56dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:text="@string/low_vision_switch"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="18sp" />
-
         <RadioGroup
             android:id="@+id/unitGroup"
             android:layout_width="match_parent"

@@ -25,7 +25,6 @@ public final class SettingsActivity extends BaseActivity {
     private SwitchCompat soundSwitch;
     private SwitchCompat watchSwitch;
     private SwitchCompat riseSwitch;
-    private SwitchCompat lowVisionSwitch;
     private SwitchCompat altitudeNormSwitch;
     private RadioGroup sensitivityGroup;
     private RadioGroup unitGroup;
@@ -97,15 +96,6 @@ public final class SettingsActivity extends BaseActivity {
         riseSwitch.setChecked(Prefs.isRiseEnabled(this));
         riseSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
                 Prefs.setRiseEnabled(this, isChecked));
-
-        lowVisionSwitch = findViewById(R.id.lowVisionSwitch);
-        lowVisionSwitch.setChecked(Prefs.isLowVision(this));
-        lowVisionSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (isChecked != Prefs.isLowVision(this)) {
-                Prefs.setLowVision(this, isChecked);
-                recreate();
-            }
-        });
 
         altitudeNormSwitch = findViewById(R.id.altitudeNormSwitch);
         altitudeNormSwitch.setChecked(Prefs.isAltitudeNormEnabled(this));

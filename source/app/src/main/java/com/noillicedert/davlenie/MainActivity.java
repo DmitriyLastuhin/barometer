@@ -27,6 +27,7 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.GravityCompat;
 import androidx.core.view.ViewCompat;
@@ -107,6 +108,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private MaterialButton menuSettings;
     private MaterialButton menuSensorInfo;
     private MaterialButton menuAbout;
+    private SwitchCompat menuLowVision;
     private OnBackPressedCallback drawerBackCallback;
     private boolean drawerItemSelected;
     private View drawerReturnFocus;
@@ -140,6 +142,17 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         menuSettings.setOnClickListener(v -> openFromMenu(new Intent(this, SettingsActivity.class)));
         menuSensorInfo.setOnClickListener(v -> openFromMenu(new Intent(this, SensorInfoActivity.class)));
         menuAbout.setOnClickListener(v -> openFromMenu(new Intent(this, HelpActivity.class)));
+        menuLowVision.setChecked(Prefs.isLowVision(this));
+        menuLowVision.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (isChecked != Prefs.isLowVision(this)) {
+                Prefs.setLowVision(this, isChecked);
+                // Пересоздание Activity сохранило бы открытый ящик без фокуса
+                // TalkBack. Закрываем его, чтобы новый режим начинался с экрана.
+                drawerItemSelected = true;
+                drawerLayout.closeDrawer(GravityCompat.START, false);
+                recreate();
+            }
+        });
         setUpDrawer();
 
         if (!hasSensor) {
@@ -174,6 +187,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         drawerLayout = findViewById(R.id.drawerLayout);
         menuDrawer = findViewById(R.id.menuDrawer);
         menuButton = findViewById(R.id.menuButton);
+        menuLowVision = findViewById(R.id.menuLowVision);
         menuHistory = findViewById(R.id.menuHistory);
         menuSettings = findViewById(R.id.menuSettings);
         menuSensorInfo = findViewById(R.id.menuSensorInfo);
@@ -181,7 +195,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         notificationWarning = findViewById(R.id.notificationWarning);
         openNotificationSettingsButton = findViewById(R.id.openNotificationSettingsButton);
         Ui.markAsAccessibilityHeading(trendHeading);
-        Ui.markAsAccessibilityHeading((TextView) findViewById(R.id.menuTitle));
         ViewCompat.setOnApplyWindowInsetsListener(menuDrawer, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout());
@@ -244,12 +257,13 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                     drawerBackCallback.setEnabled(true);
                 }
                 // TalkBack сразу попадает на первый пункт, а не ищет меню свайпами.
-                final View first = menuHistory;
-                first.post(() -> {
-                    first.requestFocus();
-                    ViewCompat.performAccessibilityAction(first,
-                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
-                });
+                final View first = menuLowVision;
+                first.postDelayed(() -> {
+                    if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                        ViewCompat.performAccessibilityAction(first,
+                                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                    }
+                }, 150L);
             }
 
             @Override
@@ -266,11 +280,12 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 if (selected || target == null || !target.isShown()) {
                     return;
                 }
-                target.post(() -> {
-                    target.requestFocus();
-                    ViewCompat.performAccessibilityAction(target,
-                            AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
-                });
+                target.postDelayed(() -> {
+                    if (!drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                        ViewCompat.performAccessibilityAction(target,
+                                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
+                    }
+                }, 150L);
             }
         });
     }

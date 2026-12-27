@@ -1,11 +1,11 @@
 <resources>
     <string name="app_name">Барометр</string>
     <string name="settings_title">Настройки</string>
-    <string name="history_title">История давления</string>
+    <string name="history_title">Статистика показаний</string>
 
     <string name="main_pane_title">Текущее давление</string>
     <string name="settings_pane_title">Настройки наблюдения и доступности</string>
-    <string name="history_pane_title">История давления за неделю</string>
+    <string name="history_pane_title">Статистика показаний за неделю</string>
 
     <string name="back">Назад</string>
 
@@ -58,7 +58,6 @@
     <string name="monitor_button_start">Включить наблюдение</string>
     <string name="monitor_button_stop">Остановить наблюдение</string>
     <string name="monitoring_start_failed">Не удалось запустить наблюдение. Попробуйте ещё раз.</string>
-    <string name="history_button_description">История давления</string>
     <string name="settings_button">Настройки</string>
 
     <string name="notifications_denied_warning">Уведомления запрещены в настройках телефона. Предупреждения не появятся в шторке.</string>
@@ -195,10 +194,9 @@
 
     <!-- Главный экран: ящик «Меню». -->
     <string name="menu_button">Меню</string>
-    <string name="menu_title">Меню</string>
 
-    <!-- Настройки: экран «О датчике». -->
-    <string name="sensor_info_title">О датчике</string>
+    <!-- Экран «О датчике давления». -->
+    <string name="sensor_info_title">О датчике давления</string>
     <string name="sensor_info_intro">Здесь собраны сведения о встроенном барометре телефона и его проверка.</string>
     <string name="sensor_info_missing">На этом телефоне нет датчика давления. Приложение не может показать его характеристики и проверить.</string>
     <string name="sensor_app_heading">Датчик в приложении</string>

@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Экран «О датчике»: характеристики встроенного барометра и короткая
+ * Экран «О датчике давления»: характеристики встроенного барометра и короткая
  * проверка. Показывает только то, что сообщают Android и сам датчик;
  * тест не записывает показания в историю и не меняет наблюдение.
  */
@@ -51,7 +51,7 @@ public final class SensorInfoActivity extends BaseActivity implements SensorEven
         setContentView(R.layout.activity_sensor_info);
         // Как в «Настройках» и «Истории»: pane title заставлял бы TalkBack
         // выделять весь прокручиваемый контейнер одним пунктом. Вместо него
-        // заголовок «О датчике» и названия разделов размечены как heading.
+        // заголовок «О датчике давления» и названия разделов размечены как heading.
         setUpScreen(R.string.sensor_info_title, false);
 
         ((MaterialButton) findViewById(R.id.backButton)).setOnClickListener(v -> finish());

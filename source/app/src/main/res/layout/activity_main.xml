@@ -269,22 +269,25 @@
             android:paddingEnd="20dp"
             android:paddingBottom="24dp">
 
-            <TextView
-                android:id="@+id/menuTitle"
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/menuLowVision"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:accessibilityHeading="true"
-                android:text="@string/menu_title"
-                android:textAppearance="@style/TextAppearance.Davlenie.ScreenTitle" />
+                android:layout_marginBottom="8dp"
+                android:minHeight="56dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:text="@string/low_vision_switch"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="18sp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuHistory"
                 style="@style/Widget.Davlenie.Button.Outlined"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
                 android:gravity="start|center_vertical"
-                android:text="@string/history_button_description" />
+                android:text="@string/history_title" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuSettings"

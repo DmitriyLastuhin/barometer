@@ -40,7 +40,7 @@ public final class HistoryActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_history);
         // Pane title делал весь прокручиваемый экран одним пунктом фокуса TalkBack.
-        // Заголовок «История давления» уже есть на экране как отдельный heading.
+        // Заголовок «Статистика показаний» уже есть на экране как отдельный heading.
         setUpScreen(R.string.history_pane_title, false);
         markHeadings();
         ((MaterialButton) findViewById(R.id.backButton)).setOnClickListener(v -> finish());
