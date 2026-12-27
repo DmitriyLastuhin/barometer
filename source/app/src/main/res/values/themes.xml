@@ -123,4 +123,9 @@
         <item name="strokeColor">?attr/colorPrimary</item>
         <item name="android:textColor">?attr/colorPrimary</item>
     </style>
+
+    <style name="Widget.Davlenie.Button.Menu" parent="Widget.Davlenie.Button.Outlined">
+        <item name="android:minHeight">88dp</item>
+        <item name="android:textSize">20sp</item>
+    </style>
 </resources>

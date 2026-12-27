@@ -278,46 +278,66 @@
                 android:id="@+id/menuLowVision"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:minHeight="56dp"
+                android:layout_marginBottom="12dp"
+                android:minHeight="88dp"
                 android:paddingTop="8dp"
                 android:paddingBottom="8dp"
                 android:text="@string/low_vision_switch"
                 android:textColor="?android:attr/textColorPrimary"
-                android:textSize="18sp" />
+                android:textSize="20sp" />
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuHistory"
-                style="@style/Widget.Davlenie.Button.Outlined"
+                style="@style/Widget.Davlenie.Button.Menu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="start|center_vertical"
                 android:text="@string/history_title" />
 
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuSettings"
-                style="@style/Widget.Davlenie.Button.Outlined"
+                style="@style/Widget.Davlenie.Button.Menu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:gravity="start|center_vertical"
                 android:text="@string/settings_button" />
 
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuAbout"
-                style="@style/Widget.Davlenie.Button.Outlined"
+                style="@style/Widget.Davlenie.Button.Menu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:gravity="start|center_vertical"
                 android:text="@string/help_title" />
 
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuSensorInfo"
-                style="@style/Widget.Davlenie.Button.Outlined"
+                style="@style/Widget.Davlenie.Button.Menu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="12dp"
                 android:gravity="start|center_vertical"
                 android:text="@string/sensor_info_title" />
         </LinearLayout>
