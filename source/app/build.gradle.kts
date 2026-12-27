@@ -24,7 +24,7 @@ android {
         minSdk = 29
         targetSdk = 37
         versionCode = 63
-        versionName = "бета-62"
+        versionName = "3.4"
     }
 
     signingConfigs {
