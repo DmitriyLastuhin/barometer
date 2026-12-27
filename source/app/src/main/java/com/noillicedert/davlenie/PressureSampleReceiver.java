@@ -46,7 +46,7 @@ public final class PressureSampleReceiver extends BroadcastReceiver {
         private PowerManager.WakeLock wakeLock;
         private boolean finished;
 
-        private final Runnable timeout = () -> finish();
+        private final Runnable timeout = () -> fail();
 
         SampleSession(Context app, PendingResult pendingResult) {
             this.app = app;
@@ -60,7 +60,7 @@ public final class PressureSampleReceiver extends BroadcastReceiver {
 
             PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
             if (pm == null) {
-                finish();
+                fail();
                 return;
             }
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
@@ -71,7 +71,7 @@ public final class PressureSampleReceiver extends BroadcastReceiver {
             Sensor sensor = sensorManager == null
                     ? null : sensorManager.getDefaultSensor(Sensor.TYPE_PRESSURE);
             if (sensor == null) {
-                finish();
+                fail();
                 return;
             }
             handler.postDelayed(timeout, MAX_SAMPLE_WAIT_MS);
@@ -83,7 +83,7 @@ public final class PressureSampleReceiver extends BroadcastReceiver {
                 registered = false;
             }
             if (!registered) {
-                finish();
+                fail();
             }
         }
 
@@ -112,11 +112,33 @@ public final class PressureSampleReceiver extends BroadcastReceiver {
             // Для барометра важнее стабильность временного ряда, а не оценка точности.
         }
 
+        /** Штатное завершение: датчик ответил, показание обработано. */
         private void finish() {
             if (finished) {
                 return;
             }
             finished = true;
+            cleanup();
+            pendingResult.finish();
+        }
+
+        /**
+         * Замер не получил ответа датчика: подписка не удалась или истекло
+         * время ожидания. Только это (а не долгий промежуток между плановыми
+         * замерами) выставляет в уведомлении признак «Датчик не отвечает».
+         */
+        private void fail() {
+            if (finished) {
+                return;
+            }
+            finished = true;
+            Prefs.setSensorFailureAt(app, System.currentTimeMillis());
+            cleanup();
+            PressureMonitorService.refreshMonitorNotification(app);
+            pendingResult.finish();
+        }
+
+        private void cleanup() {
             handler.removeCallbacks(timeout);
             if (sensorManager != null) {
                 sensorManager.unregisterListener(this);
@@ -124,7 +146,6 @@ public final class PressureSampleReceiver extends BroadcastReceiver {
             if (wakeLock != null && wakeLock.isHeld()) {
                 wakeLock.release();
             }
-            pendingResult.finish();
         }
     }
 }

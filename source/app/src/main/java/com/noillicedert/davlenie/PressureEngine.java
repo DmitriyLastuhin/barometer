@@ -15,7 +15,12 @@ import java.util.List;
  */
 public final class PressureEngine {
     public static final long RECORD_INTERVAL_MS = 28_000L;
-    /** После этого простоя последнее показание считается устаревшим. */
+    /**
+     * Сколько датчик может молчать, пока приложение слушает его на переднем
+     * плане (главный экран открыт). В фоне замеры плановые, раз в 15 минут, и
+     * Doze может их отложить, поэтому к постоянному уведомлению этот порог не
+     * применяется: там отказ отмечается только неудачным замером.
+     */
     public static final long STALE_AFTER_MS = 2L * 60L * 1000L;
     // В фоне показания приходят раз в 15 минут. Разрывом считаем пропуск
     // нескольких плановых проверок подряд, а не обычный пятнадцатиминутный шаг.
@@ -105,9 +110,17 @@ public final class PressureEngine {
         }
         long now = nowMs > 0L ? nowMs : System.currentTimeMillis();
         synchronized (this) {
+            // Любое корректное показание доказывает, что датчик отвечает.
+            boolean failureCleared = Prefs.getSensorFailureAt(app) > 0L;
+            if (failureCleared) {
+                Prefs.clearSensorFailure(app);
+            }
             if (lastRecordedMs > 0L) {
                 long elapsed = now - lastRecordedMs;
                 if (elapsed < 0L || elapsed < RECORD_INTERVAL_MS) {
+                    if (failureCleared) {
+                        PressureMonitorService.refreshMonitorNotification(app);
+                    }
                     return false;
                 }
             }
@@ -158,6 +171,8 @@ public final class PressureEngine {
             }
             if (monitoringActive) {
                 evaluateAndNotify(now);
+            }
+            if (monitoringActive || failureCleared) {
                 PressureMonitorService.refreshMonitorNotification(app);
             }
             return true;
@@ -223,6 +238,7 @@ public final class PressureEngine {
 
     public synchronized void stopMonitoringSession() {
         monitoringActive = false;
+        Prefs.clearSensorFailure(app);
         resetAlertStateOnly();
         NotificationHelper.cancelAlert(app);
     }

@@ -7,9 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
-import android.os.Handler;
 import android.os.IBinder;
-import android.os.Looper;
 
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationManagerCompat;
@@ -18,6 +16,13 @@ import androidx.core.app.NotificationManagerCompat;
  * Показывает постоянное уведомление о включённом наблюдении и хранит сессию
  * давления. Сам датчик служба непрерывно не слушает и wake lock не держит:
  * короткие фоновые измерения раз в 15 минут выполняет PressureSampleReceiver.
+ *
+ * Уведомление не считает датчик сломанным по возрасту последнего показания:
+ * в фоне между плановыми замерами оно просто показывает последнее давление и
+ * его время. Признак «Датчик не отвечает» выставляет только реальный сбой
+ * (см. Prefs.getSensorFailureAt): неудачный фоновый замер или молчание датчика
+ * при открытом главном экране. Поэтому отложенный Doze будильник не приводит к
+ * ложной тревоге и здесь не нужен таймер перепроверки.
  */
 public final class PressureMonitorService extends Service {
     public static final String ACTION_START =
@@ -28,8 +33,6 @@ public final class PressureMonitorService extends Service {
     private PressureEngine engine;
     private boolean started;
     private static volatile PressureMonitorService running;
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable staleNotificationCheck = this::checkStaleNotification;
 
     @Override
     public void onCreate() {
@@ -64,7 +67,6 @@ public final class PressureMonitorService extends Service {
         }
         if (!Prefs.isMonitoringEnabled(this)) {
             PressureSampleScheduler.cancel(this);
-            handler.removeCallbacks(staleNotificationCheck);
             stopSelf(startId);
             return START_NOT_STICKY;
         }
@@ -93,11 +95,10 @@ public final class PressureMonitorService extends Service {
         } else {
             startForeground(NotificationHelper.MONITOR_ID, notification);
         }
-        scheduleStaleNotificationCheck();
     }
 
     private void stopMonitoringAndSelf() {
-        handler.removeCallbacks(staleNotificationCheck);
+        Prefs.clearSensorFailure(this);
         if (started) {
             engine.stopMonitoringSession();
             started = false;
@@ -119,7 +120,6 @@ public final class PressureMonitorService extends Service {
 
     @Override
     public void onDestroy() {
-        handler.removeCallbacks(staleNotificationCheck);
         if (running == this) {
             running = null;
         }
@@ -132,42 +132,5 @@ public final class PressureMonitorService extends Service {
             stopForeground(STOP_FOREGROUND_REMOVE);
         }
         super.onDestroy();
-    }
-
-    /**
-     * Через две минуты без новых показаний возвращает в уведомление
-     * состояние «Датчик не отвечает» с временем последнего обновления.
-     * Пока устройство спит в Doze, сообщение обработчика может прийти
-     * с задержкой — тогда текст обновится при ближайшем пробуждении.
-     */
-    private void checkStaleNotification() {
-        if (engine == null || !Prefs.isMonitoringEnabled(this)) {
-            return;
-        }
-        long now = System.currentTimeMillis();
-        TrendSnapshot snapshot = engine.getSnapshot(now);
-        if (snapshot.hasReading()
-                && snapshot.latestAgeMs(now) > PressureEngine.STALE_AFTER_MS) {
-            startInForeground();
-        } else {
-            scheduleStaleNotificationCheck();
-        }
-    }
-
-    private void scheduleStaleNotificationCheck() {
-        handler.removeCallbacks(staleNotificationCheck);
-        if (engine == null || !Prefs.isMonitoringEnabled(this)) {
-            return;
-        }
-        long now = System.currentTimeMillis();
-        TrendSnapshot snapshot = engine.getSnapshot(now);
-        if (!snapshot.hasReading()) {
-            return;
-        }
-        long remaining = PressureEngine.STALE_AFTER_MS - snapshot.latestAgeMs(now);
-        if (remaining <= 0L) {
-            return;
-        }
-        handler.postDelayed(staleNotificationCheck, remaining + 1_000L);
     }
 }

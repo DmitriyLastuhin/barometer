@@ -21,6 +21,9 @@ public final class RestartReceiver extends BroadcastReceiver {
         if (!Prefs.isMonitoringEnabled(context) || !MonitorController.hasPressureSensor(context)) {
             return;
         }
+        // После перезагрузки это новая сессия наблюдения: ждём первый замер,
+        // а не показываем признак отказа, оставшийся с прошлого запуска.
+        Prefs.clearSensorFailure(context);
         // Даже если прошивка не даст поднять foreground-службу из фона,
         // расписание коротких измерений должно восстановиться после перезагрузки.
         PressureSampleScheduler.scheduleNext(context);

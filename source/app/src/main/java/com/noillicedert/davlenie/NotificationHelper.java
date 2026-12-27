@@ -123,13 +123,20 @@ public final class NotificationHelper {
         long now = System.currentTimeMillis();
         TrendSnapshot snapshot = PressureEngine.get(c)
                 .getSnapshot(now);
+        // Возраст последнего показания не признак отказа: в фоне новый замер
+        // бывает только раз в 15 минут (а Doze может его отложить). Показываем
+        // «Датчик не отвечает» только после замера, который датчик не выполнил.
+        boolean sensorFailed = SensorFailurePolicy.notificationShowsFailure(
+                Prefs.getSensorFailureAt(c));
         if (!snapshot.hasReading()) {
-            String noPressure = c.getString(R.string.monitor_notification_no_pressure);
+            String noPressure = c.getString(sensorFailed
+                    ? R.string.status_stale_title
+                    : R.string.monitor_notification_no_pressure);
             return new MonitorContent(title, noPressure, noPressure);
         }
         String pressure = AlertTexts.valueWithUnit(c, snapshot.latestHpa);
         String time = Ui.formatTime(snapshot.latestTimestampMs);
-        if (snapshot.latestAgeMs(now) > PressureEngine.STALE_AFTER_MS) {
+        if (sensorFailed) {
             String text = c.getString(R.string.monitor_notification_stale, time);
             String details = text + "\n"
                     + c.getString(R.string.monitor_notification_pressure, pressure);

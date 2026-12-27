@@ -25,6 +25,7 @@ public final class Prefs {
     private static final String KEY_ALTITUDE_METERS = "altitude_meters";
     private static final String KEY_ALTITUDE_TIME_MS = "altitude_time_ms";
     private static final String KEY_ALTITUDE_PERMISSION_ASKED = "altitude_permission_asked";
+    private static final String KEY_SENSOR_FAILURE_AT = "sensor_failure_at";
 
     private Prefs() {
     }
@@ -127,6 +128,23 @@ public final class Prefs {
 
     public static void setSegmentStart(Context c, long value) {
         sp(c).edit().putLong(KEY_SEGMENT_START, value).apply();
+    }
+
+    /**
+     * Время последнего замера, на который датчик не ответил. Ноль — отказа нет.
+     * Это не возраст показания: в фоне замеры плановые (раз в 15 минут), и
+     * долгий промежуток между ними сам по себе отказом датчика не является.
+     */
+    public static long getSensorFailureAt(Context c) {
+        return sp(c).getLong(KEY_SENSOR_FAILURE_AT, 0L);
+    }
+
+    public static void setSensorFailureAt(Context c, long value) {
+        sp(c).edit().putLong(KEY_SENSOR_FAILURE_AT, value).apply();
+    }
+
+    public static void clearSensorFailure(Context c) {
+        sp(c).edit().remove(KEY_SENSOR_FAILURE_AT).apply();
     }
 
     public static long getLastPrune(Context c) {

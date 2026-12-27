@@ -610,6 +610,18 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
         boolean stale = snapshot.hasReading()
                 && snapshot.latestAgeMs(now) > PressureEngine.STALE_AFTER_MS;
+        if (SensorFailurePolicy.shouldMarkForegroundFailure(sensorRegistered,
+                Prefs.isMonitoringEnabled(this), Prefs.getSensorFailureAt(this),
+                snapshot.hasReading(),
+                snapshot.latestAgeMs(now))) {
+            // Пока главный экран открыт, слушатель датчика зарегистрирован и
+            // события должны идти каждые несколько секунд. Две минуты тишины
+            // здесь — настоящий отказ; в фоне тот же возраст показания ничего
+            // не говорит, поэтому уведомление помечается только из этого места
+            // или из неудачного фонового замера.
+            Prefs.setSensorFailureAt(this, now);
+            PressureMonitorService.refreshMonitorNotification(this);
+        }
         String altitudeLine = buildAltitudeText();
         if (!snapshot.hasReading()) {
             title = getString(R.string.status_waiting_title);

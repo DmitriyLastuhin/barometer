@@ -32,6 +32,8 @@ public final class MonitorController {
             return false;
         }
         Prefs.setMonitoringEnabled(c, true);
+        // Новое включение наблюдения начинается без старого признака отказа.
+        Prefs.clearSensorFailure(c);
         try {
             Intent i = new Intent(c, PressureMonitorService.class)
                     .setAction(PressureMonitorService.ACTION_START);
@@ -48,6 +50,7 @@ public final class MonitorController {
     /** Мгновенно снимает тревогу и прекращает фоновое наблюдение. История остаётся. */
     public static void stop(Context c) {
         Prefs.setMonitoringEnabled(c, false);
+        Prefs.clearSensorFailure(c);
         PressureSampleScheduler.cancel(c);
         PressureEngine.get(c).stopMonitoringSession();
         c.stopService(new Intent(c, PressureMonitorService.class));
