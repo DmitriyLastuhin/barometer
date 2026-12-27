@@ -304,15 +304,6 @@
                 android:text="@string/settings_button" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/menuSensorInfo"
-                style="@style/Widget.Davlenie.Button.Outlined"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="start|center_vertical"
-                android:text="@string/sensor_info_title" />
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuAbout"
                 style="@style/Widget.Davlenie.Button.Outlined"
                 android:layout_width="match_parent"
@@ -320,6 +311,15 @@
                 android:layout_marginTop="8dp"
                 android:gravity="start|center_vertical"
                 android:text="@string/help_title" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/menuSensorInfo"
+                style="@style/Widget.Davlenie.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="start|center_vertical"
+                android:text="@string/sensor_info_title" />
         </LinearLayout>
     </ScrollView>
 </androidx.drawerlayout.widget.DrawerLayout>
