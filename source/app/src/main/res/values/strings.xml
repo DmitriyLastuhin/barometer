@@ -125,7 +125,7 @@
     <string name="unit_mmhg_option">Миллиметры ртутного столба (мм рт. ст.)</string>
     <string name="unit_hpa_option">Стандартные паскали — гектопаскали (гПа)</string>
     <string name="section_notifications">Уведомления</string>
-    <string name="section_screen_accessibility">Экран и доступность</string>
+    <string name="section_screen_accessibility">Единицы и высота</string>
     <string name="section_data_app">Данные и приложение</string>
     <string name="sound_switch">Звук при критичных изменениях</string>
     <string name="sound_switch_desc">При резком падении или росте давления прозвучит сигнал. Системные громкость и режим «Не беспокоить» соблюдаются.</string>
