@@ -257,17 +257,19 @@
 
     <ScrollView
         android:id="@+id/menuDrawer"
-        android:layout_width="320dp"
+        android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:layout_gravity="start"
+        android:minWidth="320dp"
         android:background="?attr/colorSurface"
         android:fillViewport="true"
         android:scrollbars="vertical">
 
         <LinearLayout
             android:id="@+id/menuContent"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:minWidth="320dp"
             android:orientation="vertical"
             android:paddingStart="20dp"
             android:paddingTop="24dp"
@@ -276,9 +278,10 @@
 
             <androidx.appcompat.widget.SwitchCompat
                 android:id="@+id/menuLowVision"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
+                android:minWidth="280dp"
                 android:minHeight="88dp"
                 android:paddingTop="8dp"
                 android:paddingBottom="8dp"
@@ -294,7 +297,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuHistory"
                 style="@style/Widget.Davlenie.Button.Menu"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:gravity="start|center_vertical"
                 android:text="@string/history_title" />
@@ -307,7 +310,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuSettings"
                 style="@style/Widget.Davlenie.Button.Menu"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:gravity="start|center_vertical"
@@ -321,7 +324,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuAbout"
                 style="@style/Widget.Davlenie.Button.Menu"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:gravity="start|center_vertical"
@@ -335,7 +338,7 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/menuSensorInfo"
                 style="@style/Widget.Davlenie.Button.Menu"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:gravity="start|center_vertical"
