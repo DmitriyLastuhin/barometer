@@ -51,6 +51,8 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private static final int REQUEST_LOCATION_NORM = 1004;
     private static final long SENSOR_PERIOD_US = 5_000_000L;
     private static final long UI_TICK_MS = 5_000L;
+    private static final long DRAWER_FOCUS_DELAY_MS = 150L;
+    private static final long DRAWER_EXIT_FOCUS_DELAY_MS = 300L;
     // После запуска и возврата с другого экрана слушатель датчика только что
     // зарегистрирован. Даём ему время ответить, прежде чем называть показания
     // устаревшими: обычный первый отклик приходит примерно за секунду.
@@ -263,7 +265,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                         ViewCompat.performAccessibilityAction(first,
                                 AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
                     }
-                }, 150L);
+                }, DRAWER_FOCUS_DELAY_MS);
             }
 
             @Override
@@ -277,7 +279,14 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 drawerItemSelected = false;
                 View target = drawerReturnFocus;
                 drawerReturnFocus = null;
-                if (selected || target == null || !target.isShown()) {
+                if (selected) {
+                    return;
+                }
+                if (!isFinishing() && !isDestroyed()) {
+                    getWindow().getDecorView().announceForAccessibility(
+                            getString(R.string.menu_exit_announcement));
+                }
+                if (target == null || !target.isShown()) {
                     return;
                 }
                 target.postDelayed(() -> {
@@ -285,7 +294,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                         ViewCompat.performAccessibilityAction(target,
                                 AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
                     }
-                }, 150L);
+                }, DRAWER_EXIT_FOCUS_DELAY_MS);
             }
         });
     }

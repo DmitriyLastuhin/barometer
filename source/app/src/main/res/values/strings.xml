@@ -194,6 +194,7 @@
 
     <!-- Главный экран: ящик «Меню». -->
     <string name="menu_button">Меню</string>
+    <string name="menu_exit_announcement">Выход из меню</string>
 
     <!-- Экран «О датчике давления». -->
     <string name="sensor_info_title">О датчике давления</string>
