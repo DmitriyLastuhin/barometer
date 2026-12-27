@@ -55,7 +55,7 @@ public final class HelpActivity extends BaseActivity {
         ((MaterialButton) findViewById(R.id.backButton)).setOnClickListener(v -> finish());
         ((MaterialButton) findViewById(R.id.checkUpdatesButton))
                 .setOnClickListener(new UpdateButton(this));
-        Ui.makeActiveText(findViewById(R.id.helpTitle));
+        Ui.markAsAccessibilityHeading(findViewById(R.id.helpTitle));
         ((TextView) findViewById(R.id.versionText))
                 .setText(getString(R.string.version, versionName()));
 
@@ -93,10 +93,10 @@ public final class HelpActivity extends BaseActivity {
             TextView text = (TextView) view;
             if (!text.isAccessibilityHeading()) {
                 Links.makeClickable(text);
+                // Активный элемент нужен для тактильного отклика TalkBack.
+                // Обработчик нажатия не назначаем: у текста справки нет действия.
+                Ui.makeActiveText(text);
             }
-            // Активный элемент нужен для тактильного отклика TalkBack.
-            // Обработчик нажатия не назначаем: у текста справки нет действия.
-            Ui.makeActiveText(text);
             return;
         }
         if (view instanceof ViewGroup) {

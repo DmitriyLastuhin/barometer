@@ -213,13 +213,16 @@ public final class SensorInfoActivity extends BaseActivity implements SensorEven
                 LinearLayout.LayoutParams.WRAP_CONTENT));
     }
 
-    /** Статические тексты — активные элементы TalkBack без собственного действия. */
+    /** Статические тексты без заголовков — активные элементы TalkBack без действия. */
     private void activateTextBlocks(View view) {
         if (view instanceof MaterialButton) {
             return;
         }
         if (view instanceof TextView) {
-            Ui.makeActiveText((TextView) view);
+            TextView text = (TextView) view;
+            if (!text.isAccessibilityHeading()) {
+                Ui.makeActiveText(text);
+            }
             return;
         }
         if (view instanceof ViewGroup) {

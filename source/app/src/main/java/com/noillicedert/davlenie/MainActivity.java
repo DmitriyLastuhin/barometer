@@ -207,7 +207,6 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         makeActiveRow(statusTitle);
         makeActiveRow(pressureValue);
         makeActiveRow(altitudeNormText);
-        makeActiveRow(trendHeading);
         makeActiveRow(trendOneHour);
         makeActiveRow(trendThreeHours);
         makeActiveRow(daySummaryChange);

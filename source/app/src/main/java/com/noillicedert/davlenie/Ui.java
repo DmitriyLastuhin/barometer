@@ -43,8 +43,13 @@ public final class Ui {
      * Делает текстовый блок активным элементом TalkBack: ripple, область не
      * меньше 48dp, clickable/focusable для тактильного отклика при переходе.
      * Обработчик нажатия намеренно не назначается — собственного действия нет.
+     * Заголовки не активируются: они остаются доступными для TalkBack,
+     * но не кликабельными — так же, как заголовки в настройках.
      */
     public static void makeActiveText(TextView view) {
+        if (view.isAccessibilityHeading()) {
+            return;
+        }
         TypedValue background = new TypedValue();
         Context context = view.getContext();
         if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackground,

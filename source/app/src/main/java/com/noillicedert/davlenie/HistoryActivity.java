@@ -52,13 +52,16 @@ public final class HistoryActivity extends BaseActivity {
         activateTextBlocks(findViewById(R.id.contentRoot));
     }
 
-    /** Все статические тексты истории — активные элементы без действия. */
+    /** Статические тексты истории без заголовков — активные элементы без действия. */
     private void activateTextBlocks(View view) {
         if (view instanceof MaterialButton) {
             return;
         }
         if (view instanceof TextView) {
-            Ui.makeActiveText((TextView) view);
+            TextView text = (TextView) view;
+            if (!text.isAccessibilityHeading()) {
+                Ui.makeActiveText(text);
+            }
             return;
         }
         if (view instanceof ViewGroup) {
