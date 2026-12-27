@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="true"
+    android:fillViewport="true"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:id="@+id/contentRoot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="32dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/backButton"
+            style="@style/Widget.Davlenie.Button.Outlined"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/back" />
+
+        <TextView
+            android:id="@+id/sensorInfoTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityHeading="true"
+            android:text="@string/sensor_info_title"
+            android:textAppearance="@style/TextAppearance.Davlenie.ScreenTitle" />
+
+        <TextView
+            android:id="@+id/sensorInfoIntro"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/sensor_info_intro"
+            android:textAppearance="@style/TextAppearance.Davlenie.Body" />
+
+        <TextView
+            android:id="@+id/sensorInfoMissing"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/sensor_info_missing"
+            android:textAppearance="@style/TextAppearance.Davlenie.Body"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/sensorAppHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:accessibilityHeading="true"
+            android:text="@string/sensor_app_heading"
+            android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
+
+        <LinearLayout
+            android:id="@+id/sensorAppDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/sensorDetailsHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:accessibilityHeading="true"
+            android:text="@string/sensor_characteristics_heading"
+            android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
+
+        <LinearLayout
+            android:id="@+id/sensorDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/sensorTestHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:accessibilityHeading="true"
+            android:text="@string/sensor_test_heading"
+            android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
+
+        <TextView
+            android:id="@+id/sensorTestDescription"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/sensor_test_description"
+            android:textAppearance="@style/TextAppearance.Davlenie.Body" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/testSensorButton"
+            style="@style/Widget.Davlenie.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/sensor_test_button" />
+
+        <TextView
+            android:id="@+id/sensorTestResult"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/sensor_test_not_run"
+            android:textAppearance="@style/TextAppearance.Davlenie.Body" />
+    </LinearLayout>
+</ScrollView>

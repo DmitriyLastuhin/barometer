@@ -56,6 +56,8 @@ public final class SettingsActivity extends BaseActivity {
                 .setOnClickListener(v -> confirmClearHistory());
         ((MaterialButton) findViewById(R.id.openAppSettingsButton))
                 .setOnClickListener(v -> openAppDetails());
+        ((MaterialButton) findViewById(R.id.sensorInfoButton))
+                .setOnClickListener(v -> startActivity(new Intent(this, SensorInfoActivity.class)));
     }
 
     @Override
@@ -72,6 +74,7 @@ public final class SettingsActivity extends BaseActivity {
     private void bindSectionHeadings() {
         int[] ids = {
                 R.id.settingsTitle,
+                R.id.sensorHeading,
                 R.id.notificationsHeading,
                 R.id.sensitivityHeading,
                 R.id.accessibilityHeading,

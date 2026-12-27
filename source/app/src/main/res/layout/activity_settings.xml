@@ -34,6 +34,23 @@
             android:textAppearance="@style/TextAppearance.Davlenie.ScreenTitle" />
 
         <TextView
+            android:id="@+id/sensorHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:accessibilityHeading="true"
+            android:text="@string/section_sensor"
+            android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sensorInfoButton"
+            style="@style/Widget.Davlenie.Button.Outlined"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/sensor_info_title" />
+
+        <TextView
             android:id="@+id/accessibilityHeading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
