@@ -131,18 +131,51 @@ public class DaySummaryTest {
     }
 
     @Test
-    public void almostFullDayPassesCoverageWhileGapIsStillInsufficient() {
-        DaySummary enough = DaySummary.compute(Arrays.asList(
-                new Sample(NOW - 23 * HOUR, 1000.0),
-                new Sample(NOW - HOUR, 1005.0)), NOW);
+    public void almostFullDayOfContinuousObservationsPassesCoverage() {
+        List<Sample> list = new ArrayList<>();
+        for (long t = NOW - 23 * HOUR; t <= NOW - HOUR; t += 15 * MIN) {
+            list.add(new Sample(t, 1000.0));
+        }
+        DaySummary enough = DaySummary.compute(list, NOW);
         assertNotNull(enough);
         assertEquals(22 * HOUR, enough.coverageMs());
         assertTrue(enough.hasSufficientCoverage());
 
-        DaySummary justShort = DaySummary.compute(Arrays.asList(
-                new Sample(NOW - 23 * HOUR, 1000.0),
-                new Sample(NOW - HOUR - 1L, 1005.0)), NOW);
+        List<Sample> shorter = new ArrayList<>(list);
+        shorter.remove(0);
+        DaySummary justShort = DaySummary.compute(shorter, NOW);
         assertNotNull(justShort);
         assertFalse(justShort.hasSufficientCoverage());
+    }
+
+    @Test
+    public void twoReadingsADayApartDoNotPretendToCoverAlmostFullDay() {
+        DaySummary s = DaySummary.compute(Arrays.asList(
+                new Sample(NOW - 23 * HOUR, 1000.0),
+                new Sample(NOW - HOUR, 1005.0)), NOW);
+        assertNotNull(s);
+        // В длинном перерыве наблюдений не было; засчитываем только
+        // допустимую длительность одного обычного фонового промежутка.
+        assertEquals(DaySummary.MAX_CREDITED_GAP_MS, s.coverageMs());
+        assertFalse(s.hasSufficientCoverage());
+        assertEquals(5.0, s.changeHpa(), 0.0001);
+    }
+
+    @Test
+    public void longGapIsCappedButOrdinaryBackgroundIntervalsCountInFull() {
+        List<Sample> list = new ArrayList<>();
+        for (long t = NOW - 5 * HOUR; t <= NOW - HOUR; t += 30 * MIN) {
+            list.add(new Sample(t, 1000.0));
+        }
+        DaySummary normal = DaySummary.compute(list, NOW);
+        assertNotNull(normal);
+        assertEquals(4 * HOUR, normal.coverageMs());
+        assertFalse(normal.hasSufficientCoverage());
+
+        DaySummary overLongGap = DaySummary.compute(Arrays.asList(
+                new Sample(NOW - 4 * HOUR, 1000.0),
+                new Sample(NOW - HOUR, 1002.0)), NOW);
+        assertNotNull(overLongGap);
+        assertEquals(DaySummary.MAX_CREDITED_GAP_MS, overLongGap.coverageMs());
     }
 }

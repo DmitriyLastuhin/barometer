@@ -29,6 +29,15 @@ public enum PressureUnit {
         return this == MMHG ? hpa * MMHG_PER_HPA : hpa;
     }
 
+    /**
+     * Округлится ли изменение до «0,0» при показе с одним знаком. Решение о
+     * знаке «Плюс/Минус» нужно принимать уже после перевода в единицы экрана,
+     * иначе малые изменения в гПа дают «Минус 0,0 мм рт. ст.».
+     */
+    public boolean roundsToZeroTenths(double deltaHpa) {
+        return Math.round(Math.abs(fromHpa(deltaHpa)) * 10.0) == 0L;
+    }
+
     /** Обратный перевод нужен для проверок и будущего ввода порогов. */
     public double toHpa(double value) {
         return this == MMHG ? value / MMHG_PER_HPA : value;

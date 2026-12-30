@@ -280,7 +280,7 @@ public final class HistoryActivity extends BaseActivity {
             // за час их обычно всего несколько. Показываем каждый час, где
             // есть хотя бы одно сохранённое показание: иначе почти вся
             // фоновая история скрывалась бы из списка.
-            if (acc.count == 0) {
+            if (acc.samples.isEmpty()) {
                 continue;
             }
             String row = getString(R.string.history_hour_row, acc.label,
@@ -325,28 +325,18 @@ public final class HistoryActivity extends BaseActivity {
 
     private static final class Acc {
         final String label;
-        double sum;
-        int count;
-        long firstTs;
-        long lastTs;
+        final List<Sample> samples = new ArrayList<>();
 
         Acc(String label) {
             this.label = label;
         }
 
         void add(long ts, double value) {
-            sum += value;
-            count++;
-            if (firstTs == 0L || ts < firstTs) {
-                firstTs = ts;
-            }
-            if (ts > lastTs) {
-                lastTs = ts;
-            }
+            samples.add(new Sample(ts, value));
         }
 
         double average() {
-            return count == 0 ? Double.NaN : sum / count;
+            return PressureAverage.timeWeightedMean(samples);
         }
     }
 }

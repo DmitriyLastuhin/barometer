@@ -184,6 +184,12 @@ public final class PressureEngine {
             lastRecordedMs = now;
             if (newSegment) {
                 Prefs.setSegmentStart(app, segmentStartMs);
+                // После резкого изменения высоты старые точки больше не
+                // участвуют в тренде. Держать при этом прежнюю тревогу нельзя:
+                // она относилась к давлению на другой высоте и до следующего
+                // часового окна противоречила бы строке «Последнее заметное
+                // изменение», которая уже начинает новую серию с чистого листа.
+                resetAlertStateOnly();
             }
             db.insert(now, hpa);
 
@@ -340,8 +346,9 @@ public final class PressureEngine {
 
     private void evaluateAndNotify(long now) {
         TrendSnapshot snapshot = TrendCalculator.compute(samples, segmentStartMs, now);
-        // Пока после запуска или сброса высоты нет ни одного окна, стараемся
-        // не снимать уже показанную тревогу и не придумывать новую.
+        // Пока для этой серии ещё нет часового окна, не придумываем новую
+        // тревогу. Новая серия (после скачка высоты или долгого разрыва)
+        // начинается с AlertState.NONE и старую тревогу не наследует.
         if (!snapshot.hasAnyTrend()) {
             return;
         }

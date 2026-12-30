@@ -148,4 +148,24 @@ public class LastNotableChangeTest {
         assertEquals(start + HOUR, c.detectedAtMs);
         assertTrue(c.detectedAtMs <= cut);
     }
+
+    @Test
+    public void truncatedRetentionDoesNotCountMissingHoursAsObserved() {
+        // Настоящая серия началась пять часов назад, но более старые записи
+        // уже удалены сроком хранения. После обрезки доступно только два часа.
+        List<Sample> full = linear(5 * HOUR, -3.0);
+        long cutoff = NOW - 2 * HOUR;
+        List<Sample> retained = new ArrayList<>();
+        for (Sample s : full) {
+            if (s.timestampMs >= cutoff) {
+                retained.add(s);
+            }
+        }
+        assertTrue(retained.size() > 0);
+        LastNotableChange c = LastNotableChange.find(retained,
+                full.get(0).timestampMs, NOW, Sensitivity.STANDARD);
+        assertNotNull(c);
+        assertTrue("Нельзя объявлять часовой тренд раньше часа доступных данных",
+                c.detectedAtMs >= retained.get(0).timestampMs + HOUR);
+    }
 }

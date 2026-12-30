@@ -40,10 +40,10 @@ public final class AlertTexts {
 
     /** Знаковое изменение в выбранной единице: «Плюс 3,3 мм рт. ст.» и т. п. */
     public static String signedDelta(Context context, double delta) {
-        if (Math.abs(delta) < 0.05) {
+        PressureUnit unit = Prefs.getPressureUnit(context);
+        if (unit.roundsToZeroTenths(delta)) {
             return context.getString(R.string.trend_no_change);
         }
-        PressureUnit unit = Prefs.getPressureUnit(context);
         String amount = formatNumber(context, unit.fromHpa(delta));
         return context.getString(delta < 0 ? R.string.trend_minus : R.string.trend_plus,
                 amount, context.getString(unit.shortLabelRes));

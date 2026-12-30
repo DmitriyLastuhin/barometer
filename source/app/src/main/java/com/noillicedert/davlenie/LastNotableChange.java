@@ -57,6 +57,12 @@ public final class LastNotableChange {
         if (start == Long.MIN_VALUE) {
             start = samples.get(0).timestampMs;
         }
+        // Окно хранения может обрезать начало длинной серии. Нельзя считать
+        // отсутствующие до первого сохранённого показания часы наблюдёнными:
+        // иначе через полчаса после обрезки можно принять короткое изменение
+        // за полноценный часовой тренд. Всегда требуем час данных от первого
+        // фактически доступного показания.
+        long coverageStartMs = Math.max(start, samples.get(0).timestampMs);
 
         int n = samples.size();
         double[] prefix = new double[n + 1];
@@ -73,7 +79,7 @@ public final class LastNotableChange {
             if (current == null) {
                 continue;
             }
-            long covered = t - start;
+            long covered = t - coverageStartMs;
             Double old1h = covered >= HOUR_MS
                     ? meanNearTarget(samples, prefix, t - HOUR_MS)
                     : null;

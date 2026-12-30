@@ -19,6 +19,8 @@ import androidx.appcompat.widget.SwitchCompat;
 
 import com.google.android.material.button.MaterialButton;
 
+import java.util.TimeZone;
+
 /** Настройки звука, порогов, доступности и локальных данных. */
 public final class SettingsActivity extends BaseActivity {
     private static final int REQUEST_TEST_NOTIFICATIONS = 1002;
@@ -356,7 +358,11 @@ public final class SettingsActivity extends BaseActivity {
     }
 
     private void showTest() {
-        NotificationHelper.showTest(this, Prefs.isSoundEnabled(this));
+        boolean quietNow = QuietHours.isActive(System.currentTimeMillis(),
+                Prefs.isQuietHoursEnabled(this),
+                Prefs.getQuietHoursStartHour(this), Prefs.getQuietHoursEndHour(this),
+                TimeZone.getDefault());
+        NotificationHelper.showTest(this, Prefs.isSoundEnabled(this) && !quietNow);
     }
 
     private void showDeniedDialog() {

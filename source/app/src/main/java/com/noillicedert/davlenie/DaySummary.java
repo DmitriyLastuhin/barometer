@@ -15,6 +15,13 @@ public final class DaySummary {
      * интервал и задержки будильника, но не выдают несколько часов за сутки.
      */
     public static final long MIN_COVERAGE_MS = 22L * HOUR_MS;
+    /**
+     * Дольше этого перерыва без единого показания нельзя засчитывать как
+     * наблюдённое время целиком: иначе два замера с разницей почти в сутки
+     * выглядели бы полными сутками. Девяносто минут покрывают обычный
+     * фоновый шаг и наблюдавшиеся задержки Doze.
+     */
+    public static final long MAX_CREDITED_GAP_MS = 90L * 60L * 1000L;
     private static final long FUTURE_SKEW_MS = 60_000L;
 
     public final long fromMs;
@@ -28,10 +35,12 @@ public final class DaySummary {
     public final double lastHpa;
     public final long firstAtMs;
     public final long lastAtMs;
+    private final long observedMs;
 
     private DaySummary(long fromMs, long toMs, int count,
                        double minHpa, long minAtMs, double maxHpa, long maxAtMs,
-                       double firstHpa, long firstAtMs, double lastHpa, long lastAtMs) {
+                       double firstHpa, long firstAtMs, double lastHpa, long lastAtMs,
+                       long observedMs) {
         this.fromMs = fromMs;
         this.toMs = toMs;
         this.count = count;
@@ -43,6 +52,7 @@ public final class DaySummary {
         this.firstAtMs = firstAtMs;
         this.lastHpa = lastHpa;
         this.lastAtMs = lastAtMs;
+        this.observedMs = observedMs;
     }
 
     /** Изменение от первого показания за сутки до последнего, в гПа. */
@@ -52,7 +62,7 @@ public final class DaySummary {
 
     /** Сколько времени охватывают сохранённые показания внутри окна. */
     public long coverageMs() {
-        return Math.max(0L, lastAtMs - firstAtMs);
+        return observedMs;
     }
 
     /**
@@ -82,6 +92,8 @@ public final class DaySummary {
         long maxAt = 0L;
         Sample first = null;
         Sample last = null;
+        Sample previous = null;
+        long observedMs = 0L;
 
         for (Sample s : samples) {
             if (s == null || !Double.isFinite(s.hpa)) {
@@ -95,6 +107,13 @@ public final class DaySummary {
             }
             if (last == null || s.timestampMs >= last.timestampMs) {
                 last = s;
+            }
+            if (previous != null && s.timestampMs > previous.timestampMs) {
+                observedMs += Math.min(s.timestampMs - previous.timestampMs,
+                        MAX_CREDITED_GAP_MS);
+            }
+            if (previous == null || s.timestampMs > previous.timestampMs) {
+                previous = s;
             }
             count++;
             // При равных значениях оставляем первое по времени показание —
@@ -112,6 +131,6 @@ public final class DaySummary {
             return null;
         }
         return new DaySummary(from, to, count, min, minAt, max, maxAt,
-                first.hpa, first.timestampMs, last.hpa, last.timestampMs);
+                first.hpa, first.timestampMs, last.hpa, last.timestampMs, observedMs);
     }
 }
