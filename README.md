@@ -191,7 +191,18 @@ Copyright © 2026 DmitriyLastuhin.
 
 Итоговый подписанный APK лежит в [`dist/barometer-3.5.apk`](dist/barometer-3.5.apk) и приложен к [GitHub Releases](https://github.com/DmitriyLastuhin/barometer/releases/latest). Он подписан ключом пользователя `dmitriylastuhin` через APK Signature Scheme v3 с цепочкой ротации от старого ключа `davlenie`. Ключи, `keystore.properties` и файл цепочки в репозиторий не входят. Сборка из исходного кода без этих файлов подписывается отладочным ключом и не предназначена для обновления уже установленного приложения.
 
-Бета-сборки сохраняются локально в `betas/` с латинскими именами файлов: `barometer-beta-75.apk`. Внутреннее `versionName` при этом остаётся русским — «бета-75»; `sign-release.ps1` транслитерирует только префикс имени файла (`бета-` → `beta-`). Это избавляет командную строку, ссылки и инструменты от кириллицы в путях.
+С 30.12.2026 последние выданные номера и следующий релиз хранятся в `source/version.properties` по
+единому стандарту `D:\VibeCoding\.tools\app-standard\VERSIONING.md`.
+`build-beta.ps1` собирает следующую бету: `versionName` — `бета-N`, файл —
+`betas/barometer-beta-N.apk`. Проверочная бета 75 уже собрана:
+`betas/barometer-beta-75.apk` имеет `versionCode 76` и `versionName бета-75`;
+в `source/version.properties` записаны `versionCode=76`, `betaNumber=75`,
+следующие номера — бета 76 и код 77. После успешной сборки, подписи и сохранения
+APK счётчики `versionCode` и номера беты сдвигаются вперёд. Релиз собирается
+командой `sign-release.ps1` из ветки `release`: он получает следующий
+`major.minor` из собственного счётчика релизов (`3.6` после `3.5`) и сохраняет
+его в `dist/barometer-<versionName>.apk`. Уже выпущенные имена и прежние
+беты не переименовываются.
 
 SHA-256 готового файла: `d4ef77d100d5e7bd5a6f3925e7dc06629532e01f4d607e323751c7ea068e5400` (он же записан в `dist/SHA256SUMS.txt`). Подпись — APK Signature Scheme v3 с ротацией: итоговый сертификат `CN=DmitriLastuhin`, в цепочке также старый сертификат `CN=Davlenie`.
 
