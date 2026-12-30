@@ -351,6 +351,10 @@ public final class PressureEngine {
                 Prefs.setLastSoundAt(app, now);
             }
         }
+        // В журнал попадает только новое фактически показанное предупреждение.
+        // withSound — решение приложения запросить звук; система всё ещё может
+        // заглушить его в беззвучном режиме или режиме «Не беспокоить».
+        db.insertAlert(now, next, title, body, withSound);
         NotificationHelper.showAlert(app, next, title, body, withSound);
     }
 

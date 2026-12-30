@@ -1,8 +1,10 @@
 package com.noillicedert.davlenie;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -103,5 +105,44 @@ public class DaySummaryTest {
         assertEquals(NOW - 2 * HOUR, s.firstAtMs);
         assertEquals(NOW - HOUR, s.lastAtMs);
         assertEquals(0.0, s.changeHpa(), 0.0001);
+    }
+
+    @Test
+    public void fewHoursOfHistoryAreNotEnoughForDayChange() {
+        List<Sample> list = Arrays.asList(
+                new Sample(NOW - 4 * HOUR, 1000.0),
+                new Sample(NOW - 3 * HOUR, 1004.0),
+                new Sample(NOW - 2 * HOUR, 1008.0),
+                new Sample(NOW - HOUR, 1012.0));
+        DaySummary s = DaySummary.compute(list, NOW);
+        assertNotNull(s);
+        assertEquals(12.0, s.changeHpa(), 0.0001);
+        assertEquals(3 * HOUR, s.coverageMs());
+        assertFalse(s.hasSufficientCoverage());
+    }
+
+    @Test
+    public void singleReadingHasZeroCoverageAndIsNotDayTrend() {
+        DaySummary s = DaySummary.compute(
+                Arrays.asList(new Sample(NOW - HOUR, 1011.5)), NOW);
+        assertNotNull(s);
+        assertEquals(0L, s.coverageMs());
+        assertFalse(s.hasSufficientCoverage());
+    }
+
+    @Test
+    public void almostFullDayPassesCoverageWhileGapIsStillInsufficient() {
+        DaySummary enough = DaySummary.compute(Arrays.asList(
+                new Sample(NOW - 23 * HOUR, 1000.0),
+                new Sample(NOW - HOUR, 1005.0)), NOW);
+        assertNotNull(enough);
+        assertEquals(22 * HOUR, enough.coverageMs());
+        assertTrue(enough.hasSufficientCoverage());
+
+        DaySummary justShort = DaySummary.compute(Arrays.asList(
+                new Sample(NOW - 23 * HOUR, 1000.0),
+                new Sample(NOW - HOUR - 1L, 1005.0)), NOW);
+        assertNotNull(justShort);
+        assertFalse(justShort.hasSufficientCoverage());
     }
 }

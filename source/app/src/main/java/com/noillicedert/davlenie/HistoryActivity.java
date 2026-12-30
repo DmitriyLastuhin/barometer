@@ -1,6 +1,11 @@
 package com.noillicedert.davlenie;
 
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -10,6 +15,9 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -18,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -26,6 +35,7 @@ public final class HistoryActivity extends BaseActivity {
     private static final long HOUR_MS = 60L * 60L * 1000L;
     private static final long DAY_MS = 24L * HOUR_MS;
     private static final long WEEK_MS = 7L * DAY_MS;
+    private static final int REQUEST_EXPORT_HISTORY = 4201;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private int loadGeneration;
@@ -34,6 +44,9 @@ public final class HistoryActivity extends BaseActivity {
     private TextView historySummary;
     private LinearLayout historyHourly;
     private LinearLayout historyDaily;
+    private MaterialButton exportHistoryButton;
+    private TextView exportStatus;
+    private boolean exportBusy;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,7 +62,84 @@ public final class HistoryActivity extends BaseActivity {
         historySummary = findViewById(R.id.historySummary);
         historyHourly = findViewById(R.id.historyHourly);
         historyDaily = findViewById(R.id.historyDaily);
+        exportHistoryButton = findViewById(R.id.exportHistoryButton);
+        exportStatus = findViewById(R.id.exportStatus);
+        exportHistoryButton.setOnClickListener(v -> chooseExportDestination());
         activateTextBlocks(findViewById(R.id.contentRoot));
+    }
+
+    private void chooseExportDestination() {
+        if (exportBusy) {
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/csv")
+                .putExtra(Intent.EXTRA_TITLE,
+                        HistoryCsv.suggestedFileName(System.currentTimeMillis(),
+                                TimeZone.getDefault()));
+        try {
+            startActivityForResult(intent, REQUEST_EXPORT_HISTORY);
+        } catch (ActivityNotFoundException e) {
+            showExportStatus(getString(R.string.history_export_no_picker));
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_EXPORT_HISTORY || resultCode != Activity.RESULT_OK
+                || data == null || data.getData() == null) {
+            return;
+        }
+        writeExport(data.getData());
+    }
+
+    private void writeExport(Uri destination) {
+        exportBusy = true;
+        exportHistoryButton.setEnabled(false);
+        showExportStatus(getString(R.string.history_export_saving));
+        executor.execute(() -> {
+            boolean ok = false;
+            int count = 0;
+            try {
+                long now = System.currentTimeMillis();
+                List<Sample> rows = PressureDb.get(this).loadSince(
+                        now - PressureEngine.DB_RETENTION_MS);
+                String csv = HistoryCsv.build(rows, TimeZone.getDefault());
+                try (OutputStream out = getContentResolver()
+                        .openOutputStream(destination, "wt")) {
+                    if (out == null) {
+                        throw new IOException("openOutputStream returned null");
+                    }
+                    out.write(csv.getBytes(StandardCharsets.UTF_8));
+                    out.flush();
+                }
+                count = rows.size();
+                ok = true;
+            } catch (IOException | RuntimeException e) {
+                Log.w("BarometerExport", "History export failed", e);
+            }
+            final boolean succeeded = ok;
+            final int exported = count;
+            runOnUiThread(() -> {
+                if (isDestroyed()) {
+                    return;
+                }
+                exportBusy = false;
+                exportHistoryButton.setEnabled(true);
+                if (succeeded) {
+                    showExportStatus(getString(R.string.history_export_success, exported));
+                } else {
+                    showExportStatus(getString(R.string.history_export_failed));
+                }
+            });
+        });
+    }
+
+    private void showExportStatus(String message) {
+        exportStatus.setText(message);
+        exportStatus.setVisibility(View.VISIBLE);
     }
 
     /** Статические тексты истории без заголовков — активные элементы без действия. */

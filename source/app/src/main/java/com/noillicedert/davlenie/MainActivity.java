@@ -110,6 +110,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private View menuDrawer;
     private MaterialButton menuButton;
     private MaterialButton menuHistory;
+    private MaterialButton menuAlertJournal;
     private MaterialButton menuSettings;
     private MaterialButton menuSensorInfo;
     private MaterialButton menuAbout;
@@ -144,6 +145,8 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         openNotificationSettingsButton.setOnClickListener(v -> openNotificationSettings());
         menuButton.setOnClickListener(v -> openMenu());
         menuHistory.setOnClickListener(v -> openFromMenu(new Intent(this, HistoryActivity.class)));
+        menuAlertJournal.setOnClickListener(v -> openFromMenu(
+                new Intent(this, AlertJournalActivity.class)));
         menuSettings.setOnClickListener(v -> openFromMenu(new Intent(this, SettingsActivity.class)));
         menuSensorInfo.setOnClickListener(v -> openFromMenu(new Intent(this, SensorInfoActivity.class)));
         menuAbout.setOnClickListener(v -> openFromMenu(new Intent(this, HelpActivity.class)));
@@ -195,6 +198,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         menuButton = findViewById(R.id.menuButton);
         menuLowVision = findViewById(R.id.menuLowVision);
         menuHistory = findViewById(R.id.menuHistory);
+        menuAlertJournal = findViewById(R.id.menuAlertJournal);
         menuSettings = findViewById(R.id.menuSettings);
         menuSensorInfo = findViewById(R.id.menuSensorInfo);
         menuAbout = findViewById(R.id.menuAbout);
@@ -593,14 +597,14 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
 
     private void applySummary(DaySummary day, LastNotableChange change,
                               boolean hasSamples, long now) {
-        if (day == null) {
-            setVisibilityIfChanged(daySummaryChange, View.GONE);
+        if (day == null || !day.hasSufficientCoverage()) {
+            setTextIfChanged(daySummaryChange, getString(R.string.trend_day_insufficient));
         } else {
             String changeText = getString(R.string.trend_day_value,
                     AlertTexts.sentenceDelta(this, day.changeHpa()));
             setTextIfChanged(daySummaryChange, changeText);
-            setVisibilityIfChanged(daySummaryChange, View.VISIBLE);
         }
+        setVisibilityIfChanged(daySummaryChange, View.VISIBLE);
 
         if (!hasSamples) {
             setVisibilityIfChanged(lastChange, View.GONE);

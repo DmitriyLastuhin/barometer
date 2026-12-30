@@ -41,6 +41,24 @@
             android:text="@string/history_intro"
             android:textAppearance="@style/TextAppearance.Davlenie.Secondary" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/exportHistoryButton"
+            style="@style/Widget.Davlenie.Button.Outlined"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/history_export_button" />
+
+        <TextView
+            android:id="@+id/exportStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:accessibilityLiveRegion="polite"
+            android:screenReaderFocusable="true"
+            android:textAppearance="@style/TextAppearance.Davlenie.Body"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/historyEmpty"
             android:layout_width="match_parent"

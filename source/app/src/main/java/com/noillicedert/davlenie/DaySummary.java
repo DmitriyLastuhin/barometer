@@ -7,7 +7,14 @@ import java.util.List;
  * показания. Окно скользящее — от «сейчас» назад на 24 часа, как в истории.
  */
 public final class DaySummary {
-    public static final long WINDOW_MS = 24L * 60L * 60L * 1000L;
+    private static final long HOUR_MS = 60L * 60L * 1000L;
+    public static final long WINDOW_MS = 24L * HOUR_MS;
+    /**
+     * Для честной подписи «За сутки» нужно наблюдать почти весь день.
+     * Двадцать два часа из двадцати четырёх оставляют запас на плановый
+     * интервал и задержки будильника, но не выдают несколько часов за сутки.
+     */
+    public static final long MIN_COVERAGE_MS = 22L * HOUR_MS;
     private static final long FUTURE_SKEW_MS = 60_000L;
 
     public final long fromMs;
@@ -41,6 +48,20 @@ public final class DaySummary {
     /** Изменение от первого показания за сутки до последнего, в гПа. */
     public double changeHpa() {
         return lastHpa - firstHpa;
+    }
+
+    /** Сколько времени охватывают сохранённые показания внутри окна. */
+    public long coverageMs() {
+        return Math.max(0L, lastAtMs - firstAtMs);
+    }
+
+    /**
+     * Можно ли называть изменение суточным. Оно считается от первого до
+     * последнего показания; при нескольких минутах или часах истории это ещё
+     * не сутки, поэтому строка на главном экране говорит о нехватке данных.
+     */
+    public boolean hasSufficientCoverage() {
+        return coverageMs() >= MIN_COVERAGE_MS;
     }
 
     /**
