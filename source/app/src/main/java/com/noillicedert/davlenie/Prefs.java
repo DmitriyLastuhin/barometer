@@ -26,6 +26,10 @@ public final class Prefs {
     private static final String KEY_ALTITUDE_TIME_MS = "altitude_time_ms";
     private static final String KEY_ALTITUDE_PERMISSION_ASKED = "altitude_permission_asked";
     private static final String KEY_SENSOR_FAILURE_AT = "sensor_failure_at";
+    private static final String KEY_QUIET_HOURS_ENABLED = "quiet_hours_enabled";
+    private static final String KEY_QUIET_START_HOUR = "quiet_hours_start_hour";
+    private static final String KEY_QUIET_END_HOUR = "quiet_hours_end_hour";
+    private static final String KEY_HISTORY_RETENTION_DAYS = "history_retention_days";
 
     private Prefs() {
     }
@@ -56,6 +60,46 @@ public final class Prefs {
 
     public static void setSoundEnabled(Context c, boolean value) {
         sp(c).edit().putBoolean(KEY_SOUND, value).apply();
+    }
+
+    /** Тихие часы по умолчанию выключены и не меняют поведение без выбора пользователя. */
+    public static boolean isQuietHoursEnabled(Context c) {
+        return sp(c).getBoolean(KEY_QUIET_HOURS_ENABLED, false);
+    }
+
+    public static void setQuietHoursEnabled(Context c, boolean value) {
+        sp(c).edit().putBoolean(KEY_QUIET_HOURS_ENABLED, value).apply();
+    }
+
+    public static int getQuietHoursStartHour(Context c) {
+        return clampHour(sp(c).getInt(KEY_QUIET_START_HOUR, 23), 23);
+    }
+
+    public static void setQuietHoursStartHour(Context c, int value) {
+        sp(c).edit().putInt(KEY_QUIET_START_HOUR, clampHour(value, 23)).apply();
+    }
+
+    public static int getQuietHoursEndHour(Context c) {
+        return clampHour(sp(c).getInt(KEY_QUIET_END_HOUR, 7), 7);
+    }
+
+    public static void setQuietHoursEndHour(Context c, int value) {
+        sp(c).edit().putInt(KEY_QUIET_END_HOUR, clampHour(value, 7)).apply();
+    }
+
+    private static int clampHour(int value, int fallback) {
+        return value < 0 || value > 23 ? fallback : value;
+    }
+
+    /** Сколько суток хранить историю измерений; старые установки получают прежние семь. */
+    public static HistoryRetention getHistoryRetention(Context c) {
+        return HistoryRetention.fromDays(
+                sp(c).getInt(KEY_HISTORY_RETENTION_DAYS, HistoryRetention.DAYS_7.days));
+    }
+
+    public static void setHistoryRetention(Context c, HistoryRetention value) {
+        HistoryRetention safe = value == null ? HistoryRetention.DAYS_7 : value;
+        sp(c).edit().putInt(KEY_HISTORY_RETENTION_DAYS, safe.days).apply();
     }
 
     public static boolean isWatchEnabled(Context c) {

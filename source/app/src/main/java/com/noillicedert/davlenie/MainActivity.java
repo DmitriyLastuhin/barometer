@@ -578,7 +578,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 return;
             }
             List<Sample> samples = PressureDb.get(app).loadSince(
-                    now - PressureEngine.DB_RETENTION_MS);
+                    now - Prefs.getHistoryRetention(app).windowMs());
             DaySummary day = DaySummary.compute(samples, now);
             LastNotableChange change = LastNotableChange.find(samples,
                     Prefs.getSegmentStart(app), now, Prefs.getSensitivity(app));

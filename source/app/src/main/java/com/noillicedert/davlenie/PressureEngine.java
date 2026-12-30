@@ -4,6 +4,7 @@ import android.content.Context;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TimeZone;
 
 /**
  * Единый процессор показаний для экрана и фоновой службы.
@@ -26,7 +27,8 @@ public final class PressureEngine {
     // нескольких плановых проверок подряд, а не обычный пятнадцатиминутный шаг.
     public static final long GAP_RESET_MS = 60L * 60L * 1000L;
     public static final long KEEP_IN_MEMORY_MS = 6L * 60L * 60L * 1000L;
-    public static final long DB_RETENTION_MS = 7L * 24L * 60L * 60L * 1000L;
+    /** Прежний минимальный срок; фактический теперь выбирается в настройках. */
+    public static final long DB_RETENTION_MS = HistoryRetention.DAYS_7.windowMs();
     public static final long SOUND_COOLDOWN_MS = 20L * 60L * 1000L;
     public static final double VERTICAL_JUMP_2MIN_HPA = 0.35;
     public static final double VERTICAL_JUMP_3MIN_HPA = 0.5;
@@ -69,11 +71,12 @@ public final class PressureEngine {
 
     private void loadState() {
         long now = System.currentTimeMillis();
+        long retentionMs = Prefs.getHistoryRetention(app).windowMs();
         // Загружаем окно истории, заканчивающееся последним сохранённым
         // показанием. Телефон мог быть выключен дольше шести часов, но
         // показание и его динамика всё ещё лежат в истории и должны сразу
         // вернуться на экран, не дожидаясь нового события барометра.
-        Sample latest = db.loadLatest(now - DB_RETENTION_MS, now + 60_000L);
+        Sample latest = db.loadLatest(now - retentionMs, now + 60_000L);
         List<Sample> loaded = latest == null ? new ArrayList<>()
                 : db.loadSince(latest.timestampMs - KEEP_IN_MEMORY_MS);
         for (Sample s : loaded) {
@@ -113,7 +116,7 @@ public final class PressureEngine {
             }
         }
         if (now - lastPruneMs > 60L * 60L * 1000L) {
-            db.deleteBefore(now - DB_RETENTION_MS);
+            db.deleteBefore(now - retentionMs);
             lastPruneMs = now;
             Prefs.setLastPrune(app, now);
         }
@@ -193,7 +196,7 @@ public final class PressureEngine {
                 samples.subList(0, remove).clear();
             }
             if (now - lastPruneMs > 60L * 60L * 1000L) {
-                db.deleteBefore(now - DB_RETENTION_MS);
+                db.deleteBefore(now - Prefs.getHistoryRetention(app).windowMs());
                 lastPruneMs = now;
                 Prefs.setLastPrune(app, now);
             }
@@ -312,6 +315,29 @@ public final class PressureEngine {
         PressureMonitorService.refreshMonitorNotification(app);
     }
 
+    /**
+     * Меняет срок хранения. Удлинение сохраняет всё, что ещё есть на диске;
+     * сокращение сразу удаляет более старые показания. Уже удалённые записи
+     * при последующем удлинении, разумеется, не восстанавливаются.
+     */
+    public synchronized void setHistoryRetention(HistoryRetention retention) {
+        HistoryRetention safe = retention == null ? HistoryRetention.DAYS_7 : retention;
+        Prefs.setHistoryRetention(app, safe);
+        long now = System.currentTimeMillis();
+        long cutoff = now - safe.windowMs();
+        db.deleteBefore(cutoff);
+        lastPruneMs = now;
+        Prefs.setLastPrune(app, now);
+        if (lastRecordedMs > 0L && lastRecordedMs < cutoff) {
+            samples.clear();
+            lastRecordedMs = 0L;
+            restoredSnapshot = null;
+            segmentStartMs = now;
+            Prefs.setSegmentStart(app, now);
+            resetAlertStateOnly();
+        }
+    }
+
     private void evaluateAndNotify(long now) {
         TrendSnapshot snapshot = TrendCalculator.compute(samples, segmentStartMs, now);
         // Пока после запуска или сброса высоты нет ни одного окна, стараемся
@@ -338,15 +364,21 @@ public final class PressureEngine {
         Prefs.setAlertMessage(app, title, body);
 
         boolean withSound = false;
+        boolean quietNow = QuietHours.isActive(now,
+                Prefs.isQuietHoursEnabled(app),
+                Prefs.getQuietHoursStartHour(app), Prefs.getQuietHoursEndHour(app),
+                TimeZone.getDefault());
         if (next.isCritical() && !old.isCritical()) {
             long lastSound = Prefs.getLastSoundAt(app);
-            if (Prefs.isSoundEnabled(app) && now - lastSound >= SOUND_COOLDOWN_MS) {
+            if (!quietNow && Prefs.isSoundEnabled(app)
+                    && now - lastSound >= SOUND_COOLDOWN_MS) {
                 withSound = true;
                 Prefs.setLastSoundAt(app, now);
             }
         } else if (next.isCritical() && old.direction != next.direction) {
             long lastSound = Prefs.getLastSoundAt(app);
-            if (Prefs.isSoundEnabled(app) && now - lastSound >= SOUND_COOLDOWN_MS) {
+            if (!quietNow && Prefs.isSoundEnabled(app)
+                    && now - lastSound >= SOUND_COOLDOWN_MS) {
                 withSound = true;
                 Prefs.setLastSoundAt(app, now);
             }

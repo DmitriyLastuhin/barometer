@@ -7,8 +7,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.View;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -26,8 +28,13 @@ public final class SettingsActivity extends BaseActivity {
     private SwitchCompat watchSwitch;
     private SwitchCompat riseSwitch;
     private SwitchCompat altitudeNormSwitch;
+    private SwitchCompat quietHoursSwitch;
+    private View quietHoursControls;
+    private MaterialButton quietStartButton;
+    private MaterialButton quietEndButton;
     private RadioGroup sensitivityGroup;
     private RadioGroup unitGroup;
+    private RadioGroup historyRetentionGroup;
     private boolean pendingTestAfterPermission;
     private boolean pendingAltitudeAfterPermission;
 
@@ -42,6 +49,8 @@ public final class SettingsActivity extends BaseActivity {
 
         ((MaterialButton) findViewById(R.id.backButton)).setOnClickListener(v -> finish());
         bindSwitches();
+        bindQuietHours();
+        bindHistoryRetention();
         bindUnits();
         bindSensitivity();
         bindSectionHeadings();
@@ -74,7 +83,8 @@ public final class SettingsActivity extends BaseActivity {
                 R.id.notificationsHeading,
                 R.id.sensitivityHeading,
                 R.id.accessibilityHeading,
-                R.id.dataHeading
+                R.id.dataHeading,
+                R.id.historyRetentionHeading
         };
         for (int id : ids) {
             Ui.markAsAccessibilityHeading(findViewById(id));
@@ -142,6 +152,126 @@ public final class SettingsActivity extends BaseActivity {
         }
         AltitudeLocator.refreshIfNeeded(this);
         Toast.makeText(this, R.string.altitude_norm_locating, Toast.LENGTH_SHORT).show();
+    }
+
+    private void bindQuietHours() {
+        quietHoursSwitch = findViewById(R.id.quietHoursSwitch);
+        quietHoursControls = findViewById(R.id.quietHoursControls);
+        quietStartButton = findViewById(R.id.quietStartButton);
+        quietEndButton = findViewById(R.id.quietEndButton);
+        Ui.makeActiveText((TextView) findViewById(R.id.quietHoursNote));
+        quietHoursSwitch.setChecked(Prefs.isQuietHoursEnabled(this));
+        updateQuietHoursControls();
+        quietHoursSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            Prefs.setQuietHoursEnabled(this, isChecked);
+            updateQuietHoursControls();
+        });
+        quietStartButton.setOnClickListener(v -> pickQuietHour(true));
+        quietEndButton.setOnClickListener(v -> pickQuietHour(false));
+    }
+
+    private void updateQuietHoursControls() {
+        boolean enabled = Prefs.isQuietHoursEnabled(this);
+        quietHoursControls.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        quietStartButton.setText(getString(R.string.quiet_hours_start_button,
+                QuietHours.formatHour(Prefs.getQuietHoursStartHour(this))));
+        quietEndButton.setText(getString(R.string.quiet_hours_end_button,
+                QuietHours.formatHour(Prefs.getQuietHoursEndHour(this))));
+    }
+
+    private void pickQuietHour(boolean start) {
+        String[] choices = new String[24];
+        for (int hour = 0; hour < choices.length; hour++) {
+            choices[hour] = QuietHours.formatHour(hour);
+        }
+        int selected = start ? Prefs.getQuietHoursStartHour(this)
+                : Prefs.getQuietHoursEndHour(this);
+        new AlertDialog.Builder(this)
+                .setTitle(start ? R.string.quiet_hours_pick_start_title
+                        : R.string.quiet_hours_pick_end_title)
+                .setSingleChoiceItems(choices, selected, (dialog, which) -> {
+                    int other = start ? Prefs.getQuietHoursEndHour(this)
+                            : Prefs.getQuietHoursStartHour(this);
+                    if (which == other) {
+                        Toast.makeText(this, R.string.quiet_hours_same_toast,
+                                Toast.LENGTH_LONG).show();
+                    } else if (start) {
+                        Prefs.setQuietHoursStartHour(this, which);
+                    } else {
+                        Prefs.setQuietHoursEndHour(this, which);
+                    }
+                    updateQuietHoursControls();
+                    dialog.dismiss();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void bindHistoryRetention() {
+        historyRetentionGroup = findViewById(R.id.historyRetentionGroup);
+        HistoryRetention current = Prefs.getHistoryRetention(this);
+        historyRetentionGroup.check(retentionId(current));
+        historyRetentionGroup.setOnCheckedChangeListener((group, checkedId) -> {
+            HistoryRetention selected = retentionFromId(checkedId);
+            if (selected == null) {
+                return;
+            }
+            HistoryRetention stored = Prefs.getHistoryRetention(this);
+            if (selected == stored) {
+                return;
+            }
+            if (selected.days < stored.days) {
+                AlertDialog dialog = new AlertDialog.Builder(this)
+                        .setTitle(R.string.history_retention_shorten_title)
+                        .setMessage(getString(R.string.history_retention_shorten_message,
+                                selected.days))
+                        .setPositiveButton(R.string.history_retention_shorten_confirm,
+                                (d, which) -> applyHistoryRetention(selected))
+                        .setNegativeButton(R.string.cancel, null)
+                        .create();
+                dialog.setOnDismissListener(d -> {
+                    HistoryRetention nowStored = Prefs.getHistoryRetention(this);
+                    if (historyRetentionGroup.getCheckedRadioButtonId()
+                            != retentionId(nowStored)) {
+                        historyRetentionGroup.check(retentionId(nowStored));
+                    }
+                });
+                dialog.show();
+            } else {
+                applyHistoryRetention(selected);
+            }
+        });
+    }
+
+    private void applyHistoryRetention(HistoryRetention selected) {
+        PressureEngine.get(this).setHistoryRetention(selected);
+        Toast.makeText(this, getString(R.string.history_retention_changed, selected.days),
+                Toast.LENGTH_SHORT).show();
+    }
+
+    private static int retentionId(HistoryRetention value) {
+        switch (value) {
+            case DAYS_30:
+                return R.id.historyRetention30;
+            case DAYS_90:
+                return R.id.historyRetention90;
+            case DAYS_7:
+            default:
+                return R.id.historyRetention7;
+        }
+    }
+
+    private static HistoryRetention retentionFromId(int id) {
+        if (id == R.id.historyRetention30) {
+            return HistoryRetention.DAYS_30;
+        }
+        if (id == R.id.historyRetention90) {
+            return HistoryRetention.DAYS_90;
+        }
+        if (id == R.id.historyRetention7) {
+            return HistoryRetention.DAYS_7;
+        }
+        return null;
     }
 
     private void bindSensitivity() {

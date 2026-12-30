@@ -34,7 +34,6 @@ import java.util.concurrent.Executors;
 public final class HistoryActivity extends BaseActivity {
     private static final long HOUR_MS = 60L * 60L * 1000L;
     private static final long DAY_MS = 24L * HOUR_MS;
-    private static final long WEEK_MS = 7L * DAY_MS;
     private static final int REQUEST_EXPORT_HISTORY = 4201;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -105,7 +104,7 @@ public final class HistoryActivity extends BaseActivity {
             try {
                 long now = System.currentTimeMillis();
                 List<Sample> rows = PressureDb.get(this).loadSince(
-                        now - PressureEngine.DB_RETENTION_MS);
+                        now - Prefs.getHistoryRetention(this).windowMs());
                 String csv = HistoryCsv.build(rows, TimeZone.getDefault());
                 try (OutputStream out = getContentResolver()
                         .openOutputStream(destination, "wt")) {
@@ -177,6 +176,9 @@ public final class HistoryActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        HistoryRetention retention = Prefs.getHistoryRetention(this);
+        ((TextView) findViewById(R.id.dailyHeading)).setText(
+                getString(R.string.history_daily_heading_period, retention.days));
         loadHistory();
     }
 
@@ -190,8 +192,9 @@ public final class HistoryActivity extends BaseActivity {
     private void loadHistory() {
         final int generation = ++loadGeneration;
         final long now = System.currentTimeMillis();
+        final long windowMs = Prefs.getHistoryRetention(this).windowMs();
         executor.execute(() -> {
-            List<Sample> week = PressureDb.get(this).loadSince(now - WEEK_MS);
+            List<Sample> week = PressureDb.get(this).loadSince(now - windowMs);
             runOnUiThread(() -> {
                 if (generation != loadGeneration || isDestroyed()) {
                     return;

@@ -106,6 +106,49 @@
             android:textSize="18sp" />
 
         <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/quietHoursSwitch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="56dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="@string/quiet_hours_switch"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="18sp" />
+
+        <LinearLayout
+            android:id="@+id/quietHoursControls"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/quietHoursNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="4dp"
+                android:text="@string/quiet_hours_note"
+                android:textAppearance="@style/TextAppearance.Davlenie.Secondary" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/quietStartButton"
+                style="@style/Widget.Davlenie.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/quiet_hours_pick_start_title" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/quietEndButton"
+                style="@style/Widget.Davlenie.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/quiet_hours_pick_end_title" />
+        </LinearLayout>
+
+        <androidx.appcompat.widget.SwitchCompat
             android:id="@+id/watchSwitch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -201,6 +244,56 @@
             android:accessibilityHeading="true"
             android:text="@string/section_data_app"
             android:textAppearance="@style/TextAppearance.Davlenie.SectionTitle" />
+
+        <TextView
+            android:id="@+id/historyRetentionHeading"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityHeading="true"
+            android:text="@string/history_retention_heading"
+            android:textAppearance="@style/TextAppearance.Davlenie.SubsectionTitle" />
+
+        <RadioGroup
+            android:id="@+id/historyRetentionGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/historyRetention7"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:text="@string/history_retention_7"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="18sp" />
+
+            <RadioButton
+                android:id="@+id/historyRetention30"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:text="@string/history_retention_30"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="18sp" />
+
+            <RadioButton
+                android:id="@+id/historyRetention90"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="56dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="8dp"
+                android:text="@string/history_retention_90"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="18sp" />
+        </RadioGroup>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/clearHistoryButton"
