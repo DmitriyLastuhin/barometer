@@ -56,34 +56,62 @@ public final class AlertTexts {
     }
 
     public static String mainTrendHour(Context c, Double delta) {
-        return mainTrendHour(c, delta, -1);
+        return mainTrendHour(c, delta, null);
     }
 
-    /** Тот же текст для экрана; percentile меньше нуля означает, что истории мало. */
-    public static String mainTrendHour(Context c, Double delta, int percentile) {
+    /** Текст для экрана; null или мало истории — просто значение без сравнения. */
+    public static String mainTrendHour(Context c, Double delta, TrendClimatology climate) {
         if (delta == null) {
             return c.getString(R.string.trend_hour_insufficient);
         }
-        if (percentile >= 0) {
-            return c.getString(R.string.trend_hour_context,
-                    sentenceDelta(c, delta), percentile);
+        if (climate != null) {
+            double typical = climate.typicalMagnitude1hHpa();
+            int relation = climate.typicalRelation1h(delta, Prefs.getPressureUnit(c));
+            if (Double.isFinite(typical)
+                    && relation != TrendClimatology.RELATION_UNAVAILABLE) {
+                return c.getString(R.string.trend_hour_typical,
+                        sentenceDelta(c, delta), sentenceValue(c, typical),
+                        typicalRelationText(c, relation));
+            }
         }
         return c.getString(R.string.trend_hour_value, sentenceDelta(c, delta));
     }
 
     public static String mainTrendThreeHours(Context c, Double delta) {
-        return mainTrendThreeHours(c, delta, -1);
+        return mainTrendThreeHours(c, delta, null);
     }
 
-    public static String mainTrendThreeHours(Context c, Double delta, int percentile) {
+    public static String mainTrendThreeHours(Context c, Double delta,
+                                             TrendClimatology climate) {
         if (delta == null) {
             return c.getString(R.string.trend_three_hours_insufficient);
         }
-        if (percentile >= 0) {
-            return c.getString(R.string.trend_three_hours_context,
-                    sentenceDelta(c, delta), percentile);
+        if (climate != null) {
+            double typical = climate.typicalMagnitude3hHpa();
+            int relation = climate.typicalRelation3h(delta, Prefs.getPressureUnit(c));
+            if (Double.isFinite(typical)
+                    && relation != TrendClimatology.RELATION_UNAVAILABLE) {
+                return c.getString(R.string.trend_three_hours_typical,
+                        sentenceDelta(c, delta), sentenceValue(c, typical),
+                        typicalRelationText(c, relation));
+            }
         }
         return c.getString(R.string.trend_three_hours_value, sentenceDelta(c, delta));
+    }
+
+    private static String typicalRelationText(Context c, int relation) {
+        switch (relation) {
+            case TrendClimatology.RELATION_WEAKER:
+                return c.getString(R.string.trend_relation_weaker);
+            case TrendClimatology.RELATION_TYPICAL:
+                return c.getString(R.string.trend_relation_typical);
+            case TrendClimatology.RELATION_STRONGER:
+                return c.getString(R.string.trend_relation_stronger);
+            case TrendClimatology.RELATION_MUCH_STRONGER:
+                return c.getString(R.string.trend_relation_much_stronger);
+            default:
+                return c.getString(R.string.trend_relation_typical);
+        }
     }
 
     public static String normalExplanation(Context c, TrendSnapshot snapshot) {

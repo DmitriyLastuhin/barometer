@@ -48,6 +48,10 @@ public class TrendClimatologyTest {
         assertEquals(0, empty.sampleCount1h());
         assertEquals(0, empty.sampleCount3h());
         assertEquals(-1, empty.percentile1h(1.0));
+        assertTrue(Double.isNaN(empty.typicalMagnitude1hHpa()));
+        assertTrue(Double.isNaN(empty.typicalMagnitude3hHpa()));
+        assertEquals(TrendClimatology.RELATION_UNAVAILABLE,
+                empty.typicalRelation1h(1.0, PressureUnit.HPA));
 
         TrendClimatology twoDays = TrendClimatology.compute(
                 every15Minutes(2 * DAY, 1010.0, 1.0), NOW);
@@ -72,6 +76,22 @@ public class TrendClimatologyTest {
         assertEquals(0, c.percentile3h(2.99));
         assertEquals(-1, c.percentile1h(null));
         assertEquals(-1, c.percentile3h(Double.NaN));
+        assertEquals(1.0, c.typicalMagnitude1hHpa(), 0.000001);
+        assertEquals(3.0, c.typicalMagnitude3hHpa(), 0.000001);
+        assertEquals(TrendClimatology.RELATION_TYPICAL,
+                c.typicalRelation1h(1.0, PressureUnit.HPA));
+        assertEquals(TrendClimatology.RELATION_TYPICAL,
+                c.typicalRelation1h(-1.0, PressureUnit.HPA));
+        assertEquals(TrendClimatology.RELATION_WEAKER,
+                c.typicalRelation1h(0.5, PressureUnit.HPA));
+        assertEquals(TrendClimatology.RELATION_MUCH_STRONGER,
+                c.typicalRelation1h(1.2, PressureUnit.HPA));
+        assertEquals(TrendClimatology.RELATION_TYPICAL,
+                c.typicalRelation3h(3.0, PressureUnit.HPA));
+        assertEquals(TrendClimatology.RELATION_WEAKER,
+                c.typicalRelation3h(2.5, PressureUnit.HPA));
+        assertEquals(TrendClimatology.RELATION_MUCH_STRONGER,
+                c.typicalRelation3h(3.2, PressureUnit.HPA));
     }
 
     @Test

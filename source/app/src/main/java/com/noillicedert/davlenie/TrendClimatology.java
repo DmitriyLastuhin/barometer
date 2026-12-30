@@ -18,6 +18,11 @@ import java.util.List;
  */
 public final class TrendClimatology {
     public static final int MIN_SAMPLES = 48;
+    public static final int RELATION_UNAVAILABLE = -1;
+    public static final int RELATION_WEAKER = 0;
+    public static final int RELATION_TYPICAL = 1;
+    public static final int RELATION_STRONGER = 2;
+    public static final int RELATION_MUCH_STRONGER = 3;
     private static final long HOUR_MS = 60L * 60L * 1000L;
     private static final long THREE_HOURS_MS = 3L * HOUR_MS;
     private static final long ANCHOR_SPACING_MS = HOUR_MS;
@@ -42,6 +47,59 @@ public final class TrendClimatology {
 
     public int sampleCount3h() {
         return magnitudes3h.length;
+    }
+
+    /** Медиана прошлых абсолютных изменений; NaN, если случаев меньше 48. */
+    public double typicalMagnitude1hHpa() {
+        return median(magnitudes1h);
+    }
+
+    public double typicalMagnitude3hHpa() {
+        return median(magnitudes3h);
+    }
+
+    /**
+     * Словесное сравнение по уже показанным округлённым значениям. Если
+     * текущее изменение совпало с обычным после округления, это «как обычно».
+     * «Заметно больше» — только когда величина входит в верхние 10% прошлых.
+     */
+    public int typicalRelation1h(Double deltaHpa, PressureUnit unit) {
+        return typicalRelation(deltaHpa, magnitudes1h, unit);
+    }
+
+    public int typicalRelation3h(Double deltaHpa, PressureUnit unit) {
+        return typicalRelation(deltaHpa, magnitudes3h, unit);
+    }
+
+    private static int typicalRelation(Double deltaHpa, double[] sortedMagnitudes,
+                                       PressureUnit unit) {
+        if (deltaHpa == null || !Double.isFinite(deltaHpa)
+                || sortedMagnitudes.length < MIN_SAMPLES) {
+            return RELATION_UNAVAILABLE;
+        }
+        PressureUnit displayUnit = unit == null ? PressureUnit.MMHG : unit;
+        double typical = median(sortedMagnitudes);
+        long currentTenths = Math.round(displayUnit.fromHpa(Math.abs(deltaHpa)) * 10.0);
+        long typicalTenths = Math.round(displayUnit.fromHpa(typical) * 10.0);
+        if (currentTenths == typicalTenths) {
+            return RELATION_TYPICAL;
+        }
+        if (currentTenths < typicalTenths) {
+            return RELATION_WEAKER;
+        }
+        return percentileOfSorted(sortedMagnitudes, deltaHpa) >= 90
+                ? RELATION_MUCH_STRONGER : RELATION_STRONGER;
+    }
+
+    private static double median(double[] sortedMagnitudes) {
+        if (sortedMagnitudes.length < MIN_SAMPLES) {
+            return Double.NaN;
+        }
+        int middle = sortedMagnitudes.length / 2;
+        if ((sortedMagnitudes.length & 1) == 1) {
+            return sortedMagnitudes[middle];
+        }
+        return (sortedMagnitudes[middle - 1] + sortedMagnitudes[middle]) / 2.0;
     }
 
     /**

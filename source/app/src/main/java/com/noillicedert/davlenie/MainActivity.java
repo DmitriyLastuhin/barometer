@@ -844,14 +844,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             lastCardState = cardState;
         }
 
-        int hourPercentile = trendClimatology == null
-                ? -1 : trendClimatology.percentile1h(snapshot.delta1h);
-        int threeHourPercentile = trendClimatology == null
-                ? -1 : trendClimatology.percentile3h(snapshot.delta3h);
         setTextIfChanged(trendOneHour,
-                AlertTexts.mainTrendHour(this, snapshot.delta1h, hourPercentile));
+                AlertTexts.mainTrendHour(this, snapshot.delta1h, trendClimatology));
         setTextIfChanged(trendThreeHours,
-                AlertTexts.mainTrendThreeHours(this, snapshot.delta3h, threeHourPercentile));
+                AlertTexts.mainTrendThreeHours(this, snapshot.delta3h, trendClimatology));
 
         boolean monitoringOn = Prefs.isMonitoringEnabled(this);
         setTextIfChanged(monitorButton, getText(monitoringOn
