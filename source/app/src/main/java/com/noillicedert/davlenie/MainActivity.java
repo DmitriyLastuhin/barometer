@@ -99,6 +99,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private TextView pressureValue;
     private TextView statusExplanation;
     private TextView altitudeNormText;
+    private TextView lastUpdated;
     private TextView trendHeading;
     private TextView trendOneHour;
     private TextView trendThreeHours;
@@ -182,6 +183,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         pressureValue = findViewById(R.id.pressureValue);
         statusExplanation = findViewById(R.id.statusExplanation);
         altitudeNormText = findViewById(R.id.altitudeNormText);
+        lastUpdated = findViewById(R.id.lastUpdated);
         trendHeading = findViewById(R.id.trendHeading);
         trendOneHour = findViewById(R.id.trendOneHour);
         trendThreeHours = findViewById(R.id.trendThreeHours);
@@ -209,6 +211,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         makeActiveRow(statusTitle);
         makeActiveRow(pressureValue);
         makeActiveRow(altitudeNormText);
+        makeActiveRow(lastUpdated);
         makeActiveRow(trendOneHour);
         makeActiveRow(trendThreeHours);
         makeActiveRow(daySummaryChange);
@@ -593,7 +596,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         if (day == null) {
             setVisibilityIfChanged(daySummaryChange, View.GONE);
         } else {
-            String changeText = getString(R.string.history_summary_change,
+            String changeText = getString(R.string.trend_day_value,
                     AlertTexts.sentenceDelta(this, day.changeHpa()));
             setTextIfChanged(daySummaryChange, changeText);
             setVisibilityIfChanged(daySummaryChange, View.VISIBLE);
@@ -621,8 +624,8 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     }
 
     /**
-     * Метка времени для последнего заметного изменения: «сегодня в 04:10»,
-     * «вчера в 18:40» или «23 декабря в 18:40».
+     * Метка времени для последнего обновления или заметного изменения:
+     * «сегодня в 04:10», «вчера в 18:40» или «23 декабря в 18:40».
      */
     private String whenText(long timestampMs, long nowMs) {
         Calendar now = Calendar.getInstance();
@@ -694,6 +697,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         contentSaved += setCardVerticalPadding(compact);
         contentSaved += setTopMargin(statusTitle, 8, 4, compact);
         contentSaved += setTopMargin(altitudeNormText, 8, 4, compact);
+        contentSaved += setTopMargin(lastUpdated, 8, 4, compact);
         contentSaved += setTopMargin(trendHeading, 16, 8, compact);
         contentSaved += setTopMargin(trendOneHour, 8, 4, compact);
         contentSaved += setTopMargin(trendThreeHours, 4, 2, compact);
@@ -749,6 +753,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         String title;
         String explanation;
         String pressureText;
+        String updatedText = "";
 
         boolean stale = !waitingForSensor && snapshot.hasReading()
                 && snapshot.latestAgeMs(now) > PressureEngine.STALE_AFTER_MS;
@@ -772,10 +777,11 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             cardState = AlertState.NONE;
         } else {
             pressureText = AlertTexts.valueWithUnit(this, snapshot.latestHpa);
-            String time = Ui.formatTime(snapshot.latestTimestampMs);
+            updatedText = getString(R.string.last_updated_at,
+                    whenText(snapshot.latestTimestampMs, now));
             if (stale) {
                 title = getString(R.string.status_stale_title);
-                explanation = getString(R.string.status_stale_explanation, time);
+                explanation = getString(R.string.status_stale_explanation);
                 cardState = AlertState.NONE;
             } else {
                 if (displayState != AlertState.NONE) {
@@ -809,6 +815,8 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         setTextIfChanged(altitudeNormText, altitudeLine);
         setVisibilityIfChanged(altitudeNormText,
                 altitudeLine.isEmpty() ? View.GONE : View.VISIBLE);
+        setTextIfChanged(lastUpdated, updatedText);
+        setVisibilityIfChanged(lastUpdated, updatedText.isEmpty() ? View.GONE : View.VISIBLE);
         setTextIfChanged(statusExplanation, explanation);
         setVisibilityIfChanged(statusExplanation, explanation.isEmpty() ? View.GONE : View.VISIBLE);
         // Не трогаем оформление и не шлём accessibility-события каждые 5 секунд,
@@ -819,6 +827,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             Ui.RiskPalette palette = Ui.riskPalette(this, cardState);
             trendOneHour.setTextColor(palette.body);
             trendThreeHours.setTextColor(palette.body);
+            lastUpdated.setTextColor(palette.body);
             lastCardState = cardState;
         }
 
