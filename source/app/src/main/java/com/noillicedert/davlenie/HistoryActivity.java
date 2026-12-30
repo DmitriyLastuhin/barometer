@@ -166,7 +166,8 @@ public final class HistoryActivity extends BaseActivity {
                 R.id.historyTitle,
                 R.id.summaryHeading,
                 R.id.hourlyHeading,
-                R.id.dailyHeading
+                R.id.dailyHeading,
+                R.id.historyComparisonHeading
         };
         for (int id : ids) {
             Ui.markAsAccessibilityHeading(findViewById(id));
@@ -229,6 +230,36 @@ public final class HistoryActivity extends BaseActivity {
             renderHourly(day);
         }
         renderDaily(week);
+        renderComparison(now, week);
+    }
+
+    private void renderComparison(long now, List<Sample> stored) {
+        TextView out = findViewById(R.id.historyComparison);
+        HistoryComparison comparison = HistoryComparison.compute(
+                stored, now, Prefs.getPressureUnit(this));
+        if (comparison == null) {
+            out.setText(R.string.history_comparison_insufficient);
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        text.append(getString(R.string.history_comparison_current,
+                AlertTexts.sentenceValue(this, comparison.currentMeanHpa)));
+        text.append('\n').append(getString(R.string.history_comparison_previous,
+                AlertTexts.sentenceValue(this, comparison.previousMeanHpa)));
+        text.append('\n').append(getString(R.string.history_comparison_previous_count,
+                comparison.previousCount));
+        text.append('\n').append(getString(R.string.history_comparison_delta,
+                AlertTexts.sentenceDelta(this,
+                        comparison.currentMeanHpa - comparison.previousMeanHpa)));
+        text.append('\n').append(getString(R.string.history_comparison_rank,
+                comparison.previousHigherCount, comparison.previousCount,
+                comparison.previousLowerCount, comparison.previousEqualCount));
+        if (comparison.previousHigherCount == comparison.previousCount) {
+            text.append('\n').append(getString(R.string.history_comparison_lowest));
+        } else if (comparison.previousLowerCount == comparison.previousCount) {
+            text.append('\n').append(getString(R.string.history_comparison_highest));
+        }
+        out.setText(text.toString());
     }
 
     private void renderSummary(List<Sample> day) {
