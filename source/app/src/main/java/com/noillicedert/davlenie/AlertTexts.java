@@ -56,15 +56,32 @@ public final class AlertTexts {
     }
 
     public static String mainTrendHour(Context c, Double delta) {
+        return mainTrendHour(c, delta, -1);
+    }
+
+    /** Тот же текст для экрана; percentile меньше нуля означает, что истории мало. */
+    public static String mainTrendHour(Context c, Double delta, int percentile) {
         if (delta == null) {
             return c.getString(R.string.trend_hour_insufficient);
+        }
+        if (percentile >= 0) {
+            return c.getString(R.string.trend_hour_context,
+                    sentenceDelta(c, delta), percentile);
         }
         return c.getString(R.string.trend_hour_value, sentenceDelta(c, delta));
     }
 
     public static String mainTrendThreeHours(Context c, Double delta) {
+        return mainTrendThreeHours(c, delta, -1);
+    }
+
+    public static String mainTrendThreeHours(Context c, Double delta, int percentile) {
         if (delta == null) {
             return c.getString(R.string.trend_three_hours_insufficient);
+        }
+        if (percentile >= 0) {
+            return c.getString(R.string.trend_three_hours_context,
+                    sentenceDelta(c, delta), percentile);
         }
         return c.getString(R.string.trend_three_hours_value, sentenceDelta(c, delta));
     }

@@ -80,6 +80,8 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private AlertState lastCardState;
     private final ExecutorService summaryExecutor = Executors.newSingleThreadExecutor();
     private volatile int summaryGeneration;
+    /** Прошлое распределение часовых и трёхчасовых изменений, только UI-поток. */
+    private TrendClimatology trendClimatology;
     private boolean compactSpacing;
     private int compactSavedContentPx;
     private int compactSavedViewportPx;
@@ -582,6 +584,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             DaySummary day = DaySummary.compute(samples, now);
             LastNotableChange change = LastNotableChange.find(samples,
                     Prefs.getSegmentStart(app), now, Prefs.getSensitivity(app));
+            TrendClimatology climatology = TrendClimatology.compute(samples, now);
             boolean hasSamples = !samples.isEmpty();
             if (generation != summaryGeneration) {
                 return;
@@ -590,13 +593,15 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 if (generation != summaryGeneration || isDestroyed()) {
                     return;
                 }
-                applySummary(day, change, hasSamples, now);
+                applySummary(day, change, climatology, hasSamples, now);
             });
         });
     }
 
     private void applySummary(DaySummary day, LastNotableChange change,
+                              TrendClimatology climatology,
                               boolean hasSamples, long now) {
+        trendClimatology = climatology;
         if (day == null || !day.hasSufficientCoverage()) {
             setTextIfChanged(daySummaryChange, getString(R.string.trend_day_insufficient));
         } else {
@@ -625,6 +630,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             setTextIfChanged(lastChange, text);
             setVisibilityIfChanged(lastChange, View.VISIBLE);
         }
+        // Контекст к строкам тренда пришёл из того же фонового снимка истории.
+        // Перерисовываем карточку с новым контекстом; setTextIfChanged не
+        // рассылает лишних событий для строк, которые не изменились.
+        refreshUi();
     }
 
     /**
@@ -835,8 +844,14 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             lastCardState = cardState;
         }
 
-        setTextIfChanged(trendOneHour, AlertTexts.mainTrendHour(this, snapshot.delta1h));
-        setTextIfChanged(trendThreeHours, AlertTexts.mainTrendThreeHours(this, snapshot.delta3h));
+        int hourPercentile = trendClimatology == null
+                ? -1 : trendClimatology.percentile1h(snapshot.delta1h);
+        int threeHourPercentile = trendClimatology == null
+                ? -1 : trendClimatology.percentile3h(snapshot.delta3h);
+        setTextIfChanged(trendOneHour,
+                AlertTexts.mainTrendHour(this, snapshot.delta1h, hourPercentile));
+        setTextIfChanged(trendThreeHours,
+                AlertTexts.mainTrendThreeHours(this, snapshot.delta3h, threeHourPercentile));
 
         boolean monitoringOn = Prefs.isMonitoringEnabled(this);
         setTextIfChanged(monitorButton, getText(monitoringOn
