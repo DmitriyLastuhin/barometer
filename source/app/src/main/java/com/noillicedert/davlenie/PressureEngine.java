@@ -41,6 +41,11 @@ public final class PressureEngine {
     private long lastPruneMs;
     private AlertState alertState = AlertState.NONE;
     private boolean monitoringActive = false;
+    /**
+     * Снимок сохранённой серии на момент её последнего показания. Показывается
+     * до первого ответа датчика после запуска процесса; не участвует в тревогах.
+     */
+    private TrendSnapshot restoredSnapshot;
 
     private PressureEngine(Context c) {
         app = c.getApplicationContext();
@@ -64,9 +69,16 @@ public final class PressureEngine {
 
     private void loadState() {
         long now = System.currentTimeMillis();
-        List<Sample> loaded = db.loadSince(now - KEEP_IN_MEMORY_MS);
+        // Загружаем окно истории, заканчивающееся последним сохранённым
+        // показанием. Телефон мог быть выключен дольше шести часов, но
+        // показание и его динамика всё ещё лежат в истории и должны сразу
+        // вернуться на экран, не дожидаясь нового события барометра.
+        Sample latest = db.loadLatest(now - DB_RETENTION_MS, now + 60_000L);
+        List<Sample> loaded = latest == null ? new ArrayList<>()
+                : db.loadSince(latest.timestampMs - KEEP_IN_MEMORY_MS);
         for (Sample s : loaded) {
-            if (s.timestampMs <= now + 60_000L) {
+            if (s.timestampMs <= now + 60_000L
+                    && (latest == null || s.timestampMs <= latest.timestampMs)) {
                 samples.add(s);
             }
         }
@@ -75,18 +87,26 @@ public final class PressureEngine {
         if (samples.isEmpty()) {
             lastRecordedMs = 0L;
             segmentStartMs = now;
+            restoredSnapshot = null;
             Prefs.setSegmentStart(app, now);
             resetAlertStateOnly();
         } else {
             lastRecordedMs = samples.get(samples.size() - 1).timestampMs;
             boolean longGap = now - lastRecordedMs > GAP_RESET_MS;
             long storedStart = Prefs.getSegmentStart(app);
+            long restoredStart;
+            if (storedStart <= 0L || storedStart > lastRecordedMs) {
+                restoredStart = samples.get(0).timestampMs;
+            } else {
+                restoredStart = storedStart;
+            }
+            restoredSnapshot = TrendCalculator.restoreLastReading(samples, restoredStart);
             if (longGap) {
                 segmentStartMs = now;
                 Prefs.setSegmentStart(app, now);
                 resetAlertStateOnly();
             } else if (storedStart <= 0L || storedStart > lastRecordedMs) {
-                segmentStartMs = samples.get(0).timestampMs;
+                segmentStartMs = restoredStart;
                 Prefs.setSegmentStart(app, segmentStartMs);
             } else {
                 segmentStartMs = storedStart;
@@ -99,17 +119,25 @@ public final class PressureEngine {
         }
     }
 
+    /** Допустимое для встроенного барометра атмосферное давление, гПа. */
+    static boolean isPlausiblePressure(double hpa) {
+        return Double.isFinite(hpa) && hpa >= 250.0 && hpa <= 1200.0;
+    }
+
     /**
      * Принимает показание встроенного барометра. Значение в гПа.
      * Слишком частые вызовы (например, из активности и службы одновременно)
      * отбрасываются; в историю попадает примерно одно показание в 30 секунд.
      */
     public boolean acceptReading(double hpa, long nowMs) {
-        if (!Double.isFinite(hpa) || hpa < 250.0 || hpa > 1200.0) {
+        if (!isPlausiblePressure(hpa)) {
             return false;
         }
         long now = nowMs > 0L ? nowMs : System.currentTimeMillis();
         synchronized (this) {
+            // Датчик ответил допустимым значением: дальше экран показывает
+            // текущее состояние, а не только историю до перезагрузки.
+            restoredSnapshot = null;
             // Любое корректное показание доказывает, что датчик отвечает.
             boolean failureCleared = Prefs.getSensorFailureAt(app) > 0L;
             if (failureCleared) {
@@ -193,6 +221,14 @@ public final class PressureEngine {
         return TrendCalculator.compute(samples, segmentStartMs, nowMs);
     }
 
+    /**
+     * Последний снимок сохранённой серии — для первого кадра после запуска
+     * процесса. После первого допустимого показания возвращается текущий снимок.
+     */
+    public synchronized TrendSnapshot getRestoredSnapshot(long nowMs) {
+        return restoredSnapshot != null ? restoredSnapshot : getSnapshot(nowMs);
+    }
+
     public synchronized AlertState getDisplayState(long nowMs, boolean useRawWhenInactive) {
         if (monitoringActive || !useRawWhenInactive) {
             return alertState;
@@ -267,6 +303,7 @@ public final class PressureEngine {
         db.clear();
         samples.clear();
         lastRecordedMs = 0L;
+        restoredSnapshot = null;
         segmentStartMs = System.currentTimeMillis();
         Prefs.setSegmentStart(app, segmentStartMs);
         resetAlertStateOnly();

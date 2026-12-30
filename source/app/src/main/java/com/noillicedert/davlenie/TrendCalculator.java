@@ -23,6 +23,24 @@ public final class TrendCalculator {
     private TrendCalculator() {
     }
 
+    /**
+     * Восстанавливает последний известный снимок на момент сохранённого
+     * показания, а не на текущее время. Такой снимок нужен только для показа
+     * до первого ответа датчика: по нему нельзя включать тревоги или считать,
+     * что датчик уже ответил после запуска процесса.
+     */
+    public static TrendSnapshot restoreLastReading(List<Sample> samples,
+                                                    long segmentStartMs) {
+        if (samples == null || samples.isEmpty()) {
+            return TrendSnapshot.empty(0L);
+        }
+        Sample latest = samples.get(samples.size() - 1);
+        if (latest == null || !Double.isFinite(latest.hpa) || latest.timestampMs <= 0L) {
+            return TrendSnapshot.empty(0L);
+        }
+        return compute(samples, segmentStartMs, latest.timestampMs);
+    }
+
     public static TrendSnapshot compute(List<Sample> samples, long segmentStartMs, long nowMs) {
         if (samples == null || samples.isEmpty()) {
             return TrendSnapshot.empty(nowMs);

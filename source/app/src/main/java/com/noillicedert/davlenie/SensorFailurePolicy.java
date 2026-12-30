@@ -19,8 +19,10 @@ public final class SensorFailurePolicy {
                                                       boolean monitoringEnabled,
                                                       long existingFailureAtMs,
                                                       boolean hasReading,
-                                                      long readingAgeMs) {
-        return sensorRegistered
+                                                      long readingAgeMs,
+                                                      boolean awaitingSensorResponse) {
+        return !awaitingSensorResponse
+                && sensorRegistered
                 && monitoringEnabled
                 && existingFailureAtMs == 0L
                 && hasReading

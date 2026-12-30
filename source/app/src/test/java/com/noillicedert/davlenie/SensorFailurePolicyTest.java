@@ -23,37 +23,45 @@ public class SensorFailurePolicyTest {
     @Test
     public void foregroundSilenceWhileListeningIsFailure() {
         assertTrue(SensorFailurePolicy.shouldMarkForegroundFailure(
-                true, true, 0L, true, TWO_MINUTES + 1L));
+                true, true, 0L, true, TWO_MINUTES + 1L, false));
     }
 
     @Test
     public void pausedScreenWithOldReadingIsNotForegroundFailure() {
         // Активность на паузе: слушателя нет, показание просто ждёт будильник.
         assertFalse(SensorFailurePolicy.shouldMarkForegroundFailure(
-                false, true, 0L, true, FIFTEEN_MINUTES));
+                false, true, 0L, true, FIFTEEN_MINUTES, false));
     }
 
     @Test
     public void disabledMonitoringDoesNotMarkFailure() {
         assertFalse(SensorFailurePolicy.shouldMarkForegroundFailure(
-                true, false, 0L, true, FIFTEEN_MINUTES));
+                true, false, 0L, true, FIFTEEN_MINUTES, false));
     }
 
     @Test
     public void freshForegroundReadingIsNotFailure() {
         assertFalse(SensorFailurePolicy.shouldMarkForegroundFailure(
-                true, true, 0L, true, 30_000L));
+                true, true, 0L, true, 30_000L, false));
     }
 
     @Test
     public void alreadyMarkedFailureIsNotMarkedAgain() {
         assertFalse(SensorFailurePolicy.shouldMarkForegroundFailure(
-                true, true, 999_000L, true, FIFTEEN_MINUTES));
+                true, true, 999_000L, true, FIFTEEN_MINUTES, false));
     }
 
     @Test
     public void noReadingAtAllIsNotForegroundFailure() {
         assertFalse(SensorFailurePolicy.shouldMarkForegroundFailure(
-                true, true, 0L, false, Long.MAX_VALUE));
+                true, true, 0L, false, Long.MAX_VALUE, false));
+    }
+
+    @Test
+    public void restoredOldSnapshotBeforeSensorReplyIsNotFailure() {
+        assertFalse(SensorFailurePolicy.shouldMarkForegroundFailure(
+                true, true, 0L, true, TWO_MINUTES + 1L, true));
+        assertFalse(SensorFailurePolicy.shouldMarkForegroundFailure(
+                true, true, 0L, true, Long.MAX_VALUE, true));
     }
 }

@@ -157,4 +157,49 @@ public class TrendCalculatorTest {
         assertNull(s.delta1h);
         assertNull(s.delta3h);
     }
+
+    @Test
+    public void restoredReadingKeepsPressureAndDynamicsOfSavedSeries() {
+        // Процесс запущен спустя двое суток после последнего замера.
+        // Текущий снимок уже пуст, но последний сохранённый снимок должен
+        // вернуть и давление, и обе оценки динамики, рассчитанные на его момент.
+        long savedFor = 2L * 24L * HOUR;
+        List<Sample> original = series(4 * HOUR, -1.0);
+        List<Sample> saved = new ArrayList<>();
+        for (Sample sample : original) {
+            saved.add(new Sample(sample.timestampMs - savedFor, sample.hpa));
+        }
+        long segmentStart = saved.get(0).timestampMs;
+
+        TrendSnapshot current = TrendCalculator.compute(saved, segmentStart, NOW);
+        assertTrue(current.hasReading());
+        assertFalse("В текущем окне после долгого перерыва нет динамики",
+                current.hasAnyTrend());
+
+        TrendSnapshot restored = TrendCalculator.restoreLastReading(saved, segmentStart);
+        assertTrue(restored.hasReading());
+        assertEquals(saved.get(saved.size() - 1).timestampMs, restored.computedAtMs);
+        assertEquals(saved.get(saved.size() - 1).timestampMs, restored.latestTimestampMs);
+        assertEquals(saved.get(saved.size() - 1).hpa, restored.latestHpa, 0.0001);
+        assertNotNull(restored.delta1h);
+        assertNotNull(restored.delta3h);
+        assertEquals(-0.9875, restored.delta1h, 0.02);
+        assertEquals(-2.9875, restored.delta3h, 0.02);
+    }
+
+    @Test
+    public void restoredReadingRespectsCurrentSeriesBoundary() {
+        List<Sample> list = series(4 * HOUR, -2.0);
+        long segmentStart = NOW - 20 * MIN;
+        TrendSnapshot restored = TrendCalculator.restoreLastReading(list, segmentStart);
+        assertTrue(restored.hasReading());
+        assertFalse(restored.hasAnyTrend());
+    }
+
+    @Test
+    public void emptyHistoryHasNothingToRestore() {
+        TrendSnapshot restored = TrendCalculator.restoreLastReading(new ArrayList<>(), NOW);
+        assertFalse(restored.hasReading());
+        assertFalse(restored.hasAnyTrend());
+    }
 }

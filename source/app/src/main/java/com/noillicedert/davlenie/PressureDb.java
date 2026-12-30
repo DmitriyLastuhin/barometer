@@ -76,6 +76,29 @@ public final class PressureDb extends SQLiteOpenHelper {
         return out;
     }
 
+    /**
+     * Последнее сохранённое показание в пределах срока хранения истории.
+     * Нужно после холодного старта, когда за последние шесть часов записей
+     * нет, но более ранние показания ещё хранятся и должны быть восстановлены.
+     */
+    public synchronized Sample loadLatest(long fromMs, long toMs) {
+        try (Cursor c = getReadableDatabase().query(TABLE,
+                new String[]{COL_TS, COL_HPA},
+                COL_TS + " >= ? AND " + COL_TS + " <= ? AND "
+                        + COL_HPA + " >= 250.0 AND " + COL_HPA + " <= 1200.0",
+                new String[]{Long.toString(fromMs), Long.toString(toMs)},
+                null, null, COL_TS + " DESC", "1")) {
+            if (c.moveToFirst()) {
+                long ts = c.getLong(c.getColumnIndexOrThrow(COL_TS));
+                double hpa = c.getDouble(c.getColumnIndexOrThrow(COL_HPA));
+                if (ts > 0L && Double.isFinite(hpa)) {
+                    return new Sample(ts, hpa);
+                }
+            }
+        }
+        return null;
+    }
+
     public synchronized void deleteBefore(long beforeMs) {
         getWritableDatabase().delete(TABLE, COL_TS + " < ?",
                 new String[]{Long.toString(beforeMs)});

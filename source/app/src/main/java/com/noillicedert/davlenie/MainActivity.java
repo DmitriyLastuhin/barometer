@@ -62,6 +62,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
+            awaitingSensorResponse = false;
             refreshUi();
             handler.postDelayed(this, UI_TICK_MS);
         }
@@ -72,6 +73,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
     private Sensor pressureSensor;
     private boolean hasSensor;
     private boolean sensorRegistered;
+    private boolean awaitingSensorResponse = true;
     private boolean pendingEnableAfterPermission;
     private boolean notificationPermissionRequestInFlight;
     private boolean altitudePermissionPromptShowing;
@@ -321,6 +323,10 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         super.onResume();
         notificationPermissionRequestInFlight = false;
         if (hasSensor) {
+            // До первого ответа датчика показываем последний сохранённый снимок
+            // и не считаем молчание датчика отказом: после перезагрузки ему
+            // нужно время, чтобы снова начать присылать события.
+            awaitingSensorResponse = true;
             // Если службу остановила система, возвращаем её без действий пользователя.
             if (Prefs.isMonitoringEnabled(this)) {
                 MonitorController.start(this);
@@ -336,6 +342,7 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
                 startMonitoringNow();
             }
         }
+        refreshUi();
         handler.removeCallbacks(ticker);
         // Первое обновление — после отклика датчика (onSensorChanged) или по
         // истечении короткой паузы. Иначе при возврате с другого экрана мы
@@ -729,20 +736,26 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
             return;
         }
         long now = System.currentTimeMillis();
-        TrendSnapshot snapshot = engine.getSnapshot(now);
-        AlertState displayState = engine.getDisplayState(now, true);
+        boolean waitingForSensor = awaitingSensorResponse;
+        TrendSnapshot snapshot = waitingForSensor
+                ? engine.getRestoredSnapshot(now) : engine.getSnapshot(now);
+        // Восстановленный снимок оцениваем по его собственным окнам, чтобы
+        // заголовок карточки соответствовал показанным изменениям давления.
+        AlertState displayState = waitingForSensor
+                ? AlertEvaluator.rawForDisplay(snapshot, Prefs.getSensitivity(this))
+                : engine.getDisplayState(now, true);
         AlertState cardState = displayState;
 
         String title;
         String explanation;
         String pressureText;
 
-        boolean stale = snapshot.hasReading()
+        boolean stale = !waitingForSensor && snapshot.hasReading()
                 && snapshot.latestAgeMs(now) > PressureEngine.STALE_AFTER_MS;
         if (SensorFailurePolicy.shouldMarkForegroundFailure(sensorRegistered,
                 Prefs.isMonitoringEnabled(this), Prefs.getSensorFailureAt(this),
                 snapshot.hasReading(),
-                snapshot.latestAgeMs(now))) {
+                snapshot.latestAgeMs(now), waitingForSensor)) {
             // Пока главный экран открыт, слушатель датчика зарегистрирован и
             // события должны идти каждые несколько секунд. Две минуты тишины
             // здесь — настоящий отказ; в фоне тот же возраст показания ничего
@@ -872,6 +885,9 @@ public final class MainActivity extends BaseActivity implements SensorEventListe
         }
         float value = event.values[0];
         if (Float.isFinite(value)) {
+            if (PressureEngine.isPlausiblePressure(value)) {
+                awaitingSensorResponse = false;
+            }
             boolean accepted = engine.acceptReading(value, System.currentTimeMillis());
             // Не ждём следующего тика: отклик датчика сразу обновляет карточку.
             // Это происходит и тогда, когда запись пропущена как слишком частая:
